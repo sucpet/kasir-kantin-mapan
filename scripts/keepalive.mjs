@@ -1,5 +1,5 @@
 /**
- * Supabase keepalive — insert + delete satu record dummy agar DB tidak di-pause.
+ * Supabase keepalive — satu query baca agar DB tidak di-pause.
  * Jalankan manual: npm run keepalive
  * Otomatis: GitHub Actions (.github/workflows/keepalive.yml) setiap 3 hari.
  */
@@ -16,28 +16,11 @@ if (!url || !key) {
 
 const supabase = createClient(url, key)
 
-const KEEPALIVE_NAME = '__keepalive__'
-
-// Hapus sisa keepalive lama (jika ada dari run sebelumnya yang gagal)
-await supabase.from('menu_items').delete().eq('name', KEEPALIVE_NAME)
-
-// Insert record dummy
-const { data, error } = await supabase
-  .from('menu_items')
-  .insert({ name: KEEPALIVE_NAME, price: 0, category: '__system__', available: false })
-  .select('id')
-  .single()
+// Sejak 007 (RLS), anon hanya boleh membaca. Query baca sudah cukup dihitung aktivitas DB.
+const { error } = await supabase.from('menu_items').select('id').limit(1)
 
 if (error) {
-  console.error('Keepalive GAGAL (insert):', error.message)
-  process.exit(1)
-}
-
-// Hapus langsung
-const { error: delError } = await supabase.from('menu_items').delete().eq('id', data.id)
-
-if (delError) {
-  console.error('Keepalive GAGAL (delete):', delError.message)
+  console.error('Keepalive GAGAL:', error.message)
   process.exit(1)
 }
 
