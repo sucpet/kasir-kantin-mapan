@@ -1,5 +1,5 @@
 /**
- * Supabase keepalive — satu query baca agar DB tidak di-pause.
+ * Supabase keepalive — satu penulisan kecil (RPC keepalive) agar DB tidak di-pause.
  * Jalankan manual: npm run keepalive
  * Otomatis: GitHub Actions (.github/workflows/keepalive.yml) setiap 3 hari.
  */
@@ -16,8 +16,8 @@ if (!url || !key) {
 
 const supabase = createClient(url, key)
 
-// Sejak 007 (RLS), anon hanya boleh membaca. Query baca sudah cukup dihitung aktivitas DB.
-const { error } = await supabase.from('menu_items').select('id').limit(1)
+// Sejak 007 (RLS), anon tidak boleh insert langsung; pakai RPC keepalive() (migration 012) yang menulis 1 baris settings.
+const { error } = await supabase.rpc('keepalive')
 
 if (error) {
   console.error('Keepalive GAGAL:', error.message)
