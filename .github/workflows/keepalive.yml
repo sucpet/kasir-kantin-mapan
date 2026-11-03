@@ -31,6 +31,13 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
 
+      # Koneksi langsung ke Postgres (bukan lewat API): ping lewat API terbukti tidak dihitung
+      # sebagai aktivitas dan project tetap ter-pause. Pakai Session pooler (IPv4); runner GitHub tanpa IPv6.
+      - name: Keepalive lewat koneksi Postgres
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "select public.keepalive();"
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
       # Repo publik: GitHub men-disable scheduled workflow setelah 60 hari tanpa aktivitas.
       # Enable ulang tiap run untuk reset timer itu (tanpa commit dummy).
       # ponytail: tidak ada jaminan resmi GitHub; kalau tetap ter-disable, ganti ke commit file timestamp.
