@@ -2,8 +2,8 @@ name: Supabase Keepalive
 
 on:
   schedule:
-    # Setiap 3 hari sekali jam 08:00 UTC (15:00 WIB)
-    - cron: '0 8 */3 * *'
+    # Setiap hari jam 08:00 UTC (15:00 WIB); 3 hari sekali terbukti tidak cukup
+    - cron: '0 8 * * *'
   # Bisa dijalankan manual dari tab Actions di GitHub
   workflow_dispatch:
 
