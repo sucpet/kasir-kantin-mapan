@@ -6,7 +6,7 @@ const PASSWORD = 'admin123'
 
 test('login berhasil dan masuk ke app', async ({ page }) => {
   await page.goto(URL + '/login')
-  await expect(page).toHaveTitle(/Kasir Kantin/)
+  await expect(page).toHaveTitle(/Kantin Mapan/)
 
   await page.fill('input[type="email"]', EMAIL)
   await page.fill('input[type="password"]', PASSWORD)
@@ -16,6 +16,6 @@ test('login berhasil dan masuk ke app', async ({ page }) => {
   await page.waitForURL(URL + '/', { timeout: 10000 })
   await page.screenshot({ path: 'scripts/ss-after-login.png' })
 
-  await expect(page.locator('text=Kasir Kantin Mapan')).toBeVisible()
+  await expect(page.locator('text=Kantin Mapan')).toBeVisible()
   console.log('✅ Login UI berhasil!')
 })

@@ -1,5 +1,5 @@
 -- ============================================================
--- Kasir Kantin — Supabase Schema
+-- Kantin Mapan — Supabase Schema
 -- Jalankan di: Supabase Dashboard → SQL Editor
 -- ============================================================
 

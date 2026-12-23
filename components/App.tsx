@@ -110,7 +110,7 @@ export default function App() {
       <header className="bg-[var(--color-primary)] text-white px-4 py-2.5 flex items-center justify-between flex-shrink-0">
         <div>
           <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Point of Sale</div>
-          <div className="text-[length:calc(16px*var(--fs))] font-extrabold tracking-tight leading-tight">Kasir Kantin Mapan</div>
+          <div className="text-[length:calc(16px*var(--fs))] font-extrabold tracking-tight leading-tight">Kantin Mapan</div>
         </div>
         <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
           <div className="text-right hidden sm:block">

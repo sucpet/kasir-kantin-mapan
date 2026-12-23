@@ -154,7 +154,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
     const line = '--------------------------------'
     const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : 'Di Tempat'
     const nama = o.customer_name && o.customer_name !== 'Tamu' ? ` · ${o.customer_name}` : ''
-    let r = `KASIR KANTIN\n${line}\nAntrian   : #${o.queue_no}${nama}\nJenis     : ${jenis}\n${line}\n`
+    let r = `KANTIN MAPAN\n${line}\nAntrian   : #${o.queue_no}${nama}\nJenis     : ${jenis}\n${line}\n`
     o.order_items?.forEach(i => {
       r += `${i.name}\n`
       if (i.note) r += `  * ${i.note}\n`

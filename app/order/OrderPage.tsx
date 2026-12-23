@@ -521,7 +521,7 @@ export default function OrderPage() {
   const authHeader = (
     <header className="bg-[var(--color-primary)] text-white px-4 py-3 flex-shrink-0">
       <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Pesan Mandiri</div>
-      <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kasir Kantin Mapan</div>
+      <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kantin Mapan</div>
     </header>
   )
 
@@ -722,7 +722,7 @@ export default function OrderPage() {
       <main className="flex flex-col min-h-screen bg-[var(--color-bg)]">
         <header className="bg-[var(--color-primary)] text-white px-4 py-3 flex-shrink-0">
           <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Pesan Mandiri</div>
-          <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kasir Kantin Mapan</div>
+          <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kantin Mapan</div>
         </header>
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-sm mx-auto p-5 pb-10">
@@ -866,7 +866,7 @@ export default function OrderPage() {
       {/* Header */}
       <header className="bg-[var(--color-primary)] text-white px-4 py-3 flex-shrink-0">
         <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Pesan Mandiri</div>
-        <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kasir Kantin Mapan</div>
+        <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kantin Mapan</div>
       </header>
 
       {/* Loyalty info bar */}
