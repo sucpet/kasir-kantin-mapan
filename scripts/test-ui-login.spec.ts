@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 
-const URL = 'https://kasir-kantin-mapan-drab.vercel.app'
+const URL = 'https://kantin-mapan.vercel.app'
 const EMAIL = 'admin@admin.com'
 const PASSWORD = 'admin123'
 
