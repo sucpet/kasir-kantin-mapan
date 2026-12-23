@@ -38,6 +38,10 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 **Customer self-order (`/order`)** — no Supabase auth. Uses phone-number lookup against the `customers` table and stores a 5-minute session in `sessionStorage` (`kantin_order_session`). Built entirely inside `app/order/page.tsx`.
 
+### HPP / COGS (Kelola → 💰 HPP)
+
+Behind the Kelola PIN, a POS | HPP switch opens `components/hpp/HppPanel.tsx`: Menu & Margin, Biaya Dasar (cost parameters), Simulator Belanja (marketplace voucher), Stok Bahan (fast/slow-moving restock). Data: `hpp_products`, `hpp_price_history` (migration 013) and `settings.hpp_params` (JSON). Separate from POS `menu_items`. All formulas live in `lib/hpp.ts`; check with `node scripts/check-hpp.mjs`.
+
 ### Order lifecycle
 
 `open` → `paid` → `done`

@@ -6,8 +6,10 @@ import StokTab from './tabs/StokTab'
 import RekapTab from './tabs/RekapTab'
 import QRModal from './QRModal'
 import SettingsModal from './SettingsModal'
+import HppPanel from './hpp/HppPanel'
 
 type Sub = 'menu' | 'stok' | 'rekap'
+type Mode = 'pos' | 'hpp'
 
 const SUBS: { id: Sub; label: string }[] = [
   { id: 'menu', label: '🍽️ Menu' },
@@ -37,6 +39,7 @@ export default function KelolaPanel({ onClose, onToast, isLight, onToggleTheme, 
   const [pin2, setPin2] = useState('')
   const [error, setError] = useState('')
   const [sub, setSub] = useState<Sub>('menu')
+  const [mode, setMode] = useState<Mode>('pos')
   const [showQR, setShowQR] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
 
@@ -88,8 +91,19 @@ export default function KelolaPanel({ onClose, onToast, isLight, onToggleTheme, 
   return (
     <div className="fixed inset-0 z-40 bg-[var(--color-bg)] flex justify-center">
       <div className="flex flex-col w-full max-w-[1024px] h-full">
-        <header className="bg-[var(--color-primary)] text-white px-4 py-2.5 flex items-center justify-between gap-3 flex-shrink-0">
+        <header className="bg-[var(--color-primary)] text-white px-4 py-2.5 flex items-center gap-3 flex-shrink-0">
           <div className="text-[length:calc(16px*var(--fs))] font-extrabold">⚙️ Kelola</div>
+          {unlocked && (
+            <div className="flex rounded-lg bg-white/10 p-0.5">
+              {([['pos', '🧾 POS'], ['hpp', '💰 HPP']] as [Mode, string][]).map(([m, label]) => (
+                <button key={m} onClick={() => setMode(m)}
+                  className={`px-3.5 py-1.5 rounded-md text-[length:calc(13px*var(--fs))] font-bold transition-colors ${mode === m ? 'bg-white text-[var(--color-primary)]' : 'text-white/80 hover:text-white'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          <span className="flex-1" />
           <button onClick={onClose} className={btn}>← Kembali ke Kasir</button>
         </header>
 
@@ -103,7 +117,7 @@ export default function KelolaPanel({ onClose, onToast, isLight, onToggleTheme, 
                 <>
                   <h2 className="text-[length:calc(18px*var(--fs))] font-extrabold mb-1">{creating ? 'Buat PIN Kelola' : 'Masukkan PIN Kelola'}</h2>
                   <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)] mb-4">
-                    {creating ? '4–6 angka. Dipakai untuk membuka Menu, Stok, Rekap, dan Pengaturan.' : 'Untuk mengubah menu, stok, rekap, dan pengaturan.'}
+                    {creating ? '4–6 angka. Dipakai untuk membuka Menu, Stok, Rekap, HPP, dan Pengaturan.' : 'Untuk mengubah menu, stok, rekap, HPP, dan pengaturan.'}
                   </p>
                   {pinInput(pin, setPin, true)}
                   {creating && pinInput(pin2, setPin2)}
@@ -116,6 +130,8 @@ export default function KelolaPanel({ onClose, onToast, isLight, onToggleTheme, 
               )}
             </div>
           </div>
+        ) : mode === 'hpp' ? (
+          <HppPanel onToast={onToast} />
         ) : (
           <>
             <div className="bg-white border-b border-[var(--color-border)] px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-hide flex-shrink-0">
