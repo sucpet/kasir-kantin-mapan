@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { HppProduct, Voucher, CartLine, simulate, fillSuggestions, servingsPerPack, hpp } from '@/lib/hpp'
+import { Ingredient, Voucher, CartLine, simulate, fillSuggestions, movingRank } from '@/lib/hpp'
 import type { HppData } from './HppPanel'
 import { inputCls, labelCls, MovingBadge, rpr, pct, num } from './ui'
 
@@ -11,7 +11,7 @@ interface SimState { lines: CartLine[]; kind: Kind; min: string; amount: string;
 const STORE = 'hpp_sim'
 const newKey = () => Math.random().toString(36).slice(2, 10)
 
-export default function HppBelanjaTab({ products, params, patchProduct, onToast }: HppData) {
+export default function HppBelanjaTab({ ingredients, ingById, params, patchIngredient, onToast }: HppData) {
   const [s, setS] = useState<SimState>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(STORE) ?? 'null')
@@ -29,13 +29,12 @@ export default function HppBelanjaTab({ products, params, patchProduct, onToast 
     : s.kind === 'persen' ? { kind: 'persen', min: num(s.min) ?? 0, pct: num(s.pct) ?? 0, cap: num(s.cap) ?? 0 }
     : { kind: 'none' }
   const sim = simulate(s.lines, voucher, num(s.fee) ?? 0)
-  const byId = new Map(products.map(p => [p.id, p]))
-  const suggestions = fillSuggestions(products, sim.gap)
+  const suggestions = fillSuggestions(ingredients, sim.gap)
 
   const update = (patch: Partial<SimState>) => setS(x => ({ ...x, ...patch }))
   const setLine = (key: string, patch: Partial<CartLine>) => update({ lines: s.lines.map(l => l.key === key ? { ...l, ...patch } : l) })
 
-  function addProduct(p: HppProduct) {
+  function addProduct(p: Ingredient) {
     const existing = s.lines.find(l => l.productId === p.id)
     if (existing) setLine(existing.key, { qty: existing.qty + 1 })
     else update({ lines: [...s.lines, { key: newKey(), name: p.name, price: p.pack_price, qty: 1, productId: p.id }] })
@@ -48,24 +47,14 @@ export default function HppBelanjaTab({ products, params, patchProduct, onToast 
     setCustom({ name: '', price: '' })
   }
 
-  // Estimasi laba jika semua isi kemasan terjual panas, dengan harga bersih setelah voucher
-  function estProfit(productId: string | null, netPerUnit: number, qty: number): number | null {
-    const p = productId ? byId.get(productId) : undefined
-    if (!p?.sell_hot) return null
-    const cost = hpp({ ...p, pack_price: netPerUnit }, params, 'hot')
-    return cost === null ? null : servingsPerPack(p, params) * qty * (p.sell_hot - cost)
-  }
-
   async function saveNetPrice(productId: string, net: number, name: string) {
     const price = Math.round(net)
-    if (!await patchProduct(productId, { pack_price: price })) return
-    await supabase.from('hpp_price_history').insert({ product_id: productId, price, note: 'Harga bersih setelah voucher (simulator)' })
-    onToast(`${name}: harga grosir → ${rpr(price)}`)
+    if (!await patchIngredient(productId, { pack_price: price })) return
+    await supabase.from('hpp_price_history').insert({ ingredient_id: productId, price, note: 'Harga bersih setelah voucher (simulator)' })
+    onToast(`${name}: harga kemasan → ${rpr(price)}`)
   }
 
-  const profits = sim.lines.map(l => estProfit(l.productId, l.netPerUnit, l.qty))
-  const totalProfit = profits.reduce<number>((a, b) => a + (b ?? 0), 0)
-  const sorted = [...products].sort((a, b) => (a.moving === 'fast' ? 0 : a.moving ? 2 : 1) - (b.moving === 'fast' ? 0 : b.moving ? 2 : 1) || a.name.localeCompare(b.name))
+  const sorted = [...ingredients].sort((a, b) => movingRank(a.moving) - movingRank(b.moving) || a.name.localeCompare(b.name))
 
   let advice = ''
   if (sim.target !== null && sim.total > 0) {
@@ -114,7 +103,7 @@ export default function HppBelanjaTab({ products, params, patchProduct, onToast 
             <option value="">Pilih produk…</option>
             {sorted.map(p => <option key={p.id} value={p.id}>{p.moving === 'fast' ? '⚡ ' : p.moving === 'slow' ? '🐢 ' : ''}{p.name} — {rpr(p.pack_price)}</option>)}
           </select>
-          <button onClick={() => { const p = byId.get(pick); if (p) { addProduct(p); setPick('') } }} disabled={!pick}
+          <button onClick={() => { const p = ingById.get(pick); if (p) { addProduct(p); setPick('') } }} disabled={!pick}
             className="px-3 rounded-lg bg-[var(--color-primary)] text-white font-bold disabled:opacity-40">+</button>
         </div>
         <div className="flex gap-1.5">
@@ -125,9 +114,8 @@ export default function HppBelanjaTab({ products, params, patchProduct, onToast 
             className="px-3 rounded-lg bg-[var(--color-primary)] text-white font-bold disabled:opacity-40">+</button>
         </div>
 
-        {sim.lines.length === 0 && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)] italic mt-3">Belum ada barang. Harga awal diambil dari harga grosir; ubah sesuai harga di marketplace.</p>}
-        {sim.lines.map((l, i) => {
-          const prof = profits[i]
+        {sim.lines.length === 0 && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)] italic mt-3">Belum ada barang. Harga awal diambil dari harga kemasan bahan baku; ubah sesuai harga di marketplace.</p>}
+        {sim.lines.map(l => {
           return (
             <div key={l.key} className="border-t border-[var(--color-border)] mt-2 pt-2">
               <div className="flex items-center gap-2">
@@ -144,10 +132,9 @@ export default function HppBelanjaTab({ products, params, patchProduct, onToast 
               <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mt-1 text-[length:calc(11px*var(--fs))] tabular-nums text-[var(--color-muted)]">
                 <span>Potongan −{rpr(l.discount)}</span>
                 <span>Bersih/kemasan <b className="text-[var(--color-text)]">{rpr(l.netPerUnit)}</b></span>
-                {prof !== null && <span>Est. laba <b className="text-[var(--color-success-text)]">{rpr(prof)}</b></span>}
                 {l.productId && sim.discount > 0 && (
                   <button onClick={() => saveNetPrice(l.productId!, l.netPerUnit, l.name)} className="font-bold text-[var(--color-primary)] hover:underline">
-                    Simpan sbg harga grosir
+                    Simpan sbg harga kemasan
                   </button>
                 )}
               </div>
@@ -168,7 +155,6 @@ export default function HppBelanjaTab({ products, params, patchProduct, onToast 
             <span>Bayar</span><span className="text-[var(--color-primary)]">{rpr(sim.pay)}</span>
           </div>
           <div className="flex justify-between py-0.5 text-[length:calc(12px*var(--fs))]"><span className="text-[var(--color-muted)]">Diskon efektif</span><b>{pct(sim.effectivePct)}</b></div>
-          {totalProfit > 0 && <div className="flex justify-between py-0.5 text-[length:calc(12px*var(--fs))]"><span className="text-[var(--color-muted)]">Estimasi total laba (semua terjual panas)</span><b className="text-[var(--color-success-text)]">{rpr(totalProfit)}</b></div>}
           {advice && <p className={`mt-2 text-[length:calc(12px*var(--fs))] font-semibold ${sim.gap === 0 ? 'text-[var(--color-success-text)]' : 'text-[var(--color-accent-text)]'}`}>{advice}</p>}
         </div>
       )}

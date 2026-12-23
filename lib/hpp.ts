@@ -1,16 +1,18 @@
-// Logika HPP & simulasi voucher belanja (murni, tanpa Supabase) — dicek di scripts/check-hpp.mjs
+// Logika HPP berbasis resep & simulasi voucher belanja (murni, tanpa Supabase) — dicek di scripts/check-hpp.mjs
 
-export type HppCategory = 'kopi' | 'sachet' | 'makanan'
+export type IngredientCategory = 'kopi' | 'sachet' | 'makanan' | 'pelengkap'
+export type MenuCategory = 'kopi' | 'sachet' | 'makanan' | 'lainnya'
+export type Unit = 'gr' | 'ml' | 'pcs' | 'sachet' | 'cup'
 export type Serve = 'hot' | 'cold'
 
-export interface HppProduct {
+// Bahan baku: barang yang dibeli (per kemasan)
+export interface Ingredient {
   id: string
   name: string
-  category: HppCategory
+  category: IngredientCategory
+  unit: Unit
   pack_price: number
-  pack_qty: number
-  sell_hot: number | null
-  sell_cold: number | null
+  pack_qty: number   // isi per kemasan dalam satuan unit
   moving: 'fast' | 'slow' | null
   stock: number | null
   stock_threshold: number
@@ -18,79 +20,68 @@ export interface HppProduct {
   created_at: string
 }
 
-export interface HppPriceHistory {
+export interface HppMenu {
   id: string
-  product_id: string
+  name: string
+  category: MenuCategory
+  sell_hot: number | null
+  sell_cold: number | null
+  note: string | null
+  created_at: string
+}
+
+export interface RecipeItem {
+  id?: string
+  menu_id?: string
+  serve: Serve
+  ingredient_id: string
+  qty: number
+}
+
+export interface PriceHistory {
+  id: string
+  ingredient_id: string
   price: number
   note: string | null
   created_at: string
 }
 
-export interface HppParams {
-  coffee_g: number        // takaran kopi bubuk per cup (gr)
-  sugar_g: number         // takaran gula per cup (gr)
-  sugar_price_kg: number  // harga gula per kg
-  hot_cup: number         // gelas panas per pcs
-  water: number           // air galon per cup
-  cold_cup: number        // gelas plastik 16oz per pcs
-  ice: number             // es batu per cup
-  straw: number           // sedotan per pcs
-  app_fee: number         // biaya layanan belanja online per transaksi
-}
+export interface HppParams { app_fee: number }  // biaya layanan belanja online per transaksi
 
-export const DEFAULT_PARAMS: HppParams = {
-  coffee_g: 8, sugar_g: 23, sugar_price_kg: 17500,
-  hot_cup: 137.5, water: 105.26, cold_cup: 185, ice: 244.44, straw: 29.87,
-  app_fee: 1000,
-}
+export const DEFAULT_PARAMS: HppParams = { app_fee: 1000 }
 
-export const CATEGORY_LABEL: Record<HppCategory, string> = {
-  kopi: 'Kopi Bubuk', sachet: 'Sachet & Renceng', makanan: 'Makanan',
+export const INGREDIENT_CATEGORY: Record<IngredientCategory, string> = {
+  kopi: 'Kopi Bubuk', sachet: 'Sachet & Renceng', makanan: 'Makanan', pelengkap: 'Pelengkap & Kemasan',
 }
+export const MENU_CATEGORY: Record<MenuCategory, string> = {
+  kopi: 'Kopi Bubuk', sachet: 'Sachet & Renceng', makanan: 'Makanan', lainnya: 'Lainnya',
+}
+export const UNITS: Unit[] = ['gr', 'ml', 'pcs', 'sachet', 'cup']
 
 export function parseParams(raw: string | null | undefined): HppParams {
   try {
-    const p = JSON.parse(raw ?? '{}')
-    const out = { ...DEFAULT_PARAMS }
-    for (const k of Object.keys(out) as (keyof HppParams)[]) {
-      const v = Number(p?.[k])
-      if (Number.isFinite(v) && v >= 0) out[k] = v
-    }
-    return out
+    const v = Number(JSON.parse(raw ?? '{}')?.app_fee)
+    return { app_fee: Number.isFinite(v) && v >= 0 ? v : DEFAULT_PARAMS.app_fee }
   } catch {
     return { ...DEFAULT_PARAMS }
   }
 }
 
-export const sugarCost = (p: HppParams) => p.sugar_price_kg / 1000 * p.sugar_g
-export const overheadHot = (p: HppParams) => p.hot_cup + p.water
-export const overheadCold = (p: HppParams) => p.cold_cup + p.ice + p.straw + p.water
+// Makanan: satu resep (disimpan sebagai 'hot'), tanpa versi dingin
+export const servesOf = (m: Pick<HppMenu, 'category'>): Serve[] => m.category === 'makanan' ? ['hot'] : ['hot', 'cold']
+export const serveLabel = (m: Pick<HppMenu, 'category'>, s: Serve) => m.category === 'makanan' ? 'Porsi' : s === 'hot' ? 'Panas' : 'Dingin'
 
-type Costed = Pick<HppProduct, 'category' | 'pack_price' | 'pack_qty'>
-
-// Porsi/cup per kemasan: kopi = gram ÷ takaran; lainnya = isi kemasan
-export function servingsPerPack(prod: Pick<HppProduct, 'category' | 'pack_qty'>, p: HppParams): number {
-  if (prod.pack_qty <= 0) return 0
-  if (prod.category === 'kopi') return p.coffee_g > 0 ? prod.pack_qty / p.coffee_g : 0
-  return prod.pack_qty
+export function unitCost(i: Pick<Ingredient, 'pack_price' | 'pack_qty'>): number {
+  return i.pack_qty > 0 ? i.pack_price / i.pack_qty : 0
 }
 
-// Modal bahan per cup/porsi
-export function materialCost(prod: Costed, p: HppParams): number {
-  const n = servingsPerPack(prod, p)
-  return n > 0 ? prod.pack_price / n : 0
+export function lineCost(line: Pick<RecipeItem, 'ingredient_id' | 'qty'>, ings: Map<string, Pick<Ingredient, 'pack_price' | 'pack_qty'>>): number {
+  const ing = ings.get(line.ingredient_id)
+  return ing ? unitCost(ing) * line.qty : 0
 }
 
-// HPP per cup/porsi; makanan tanpa overhead minuman dan tidak punya versi dingin
-export function hpp(prod: Costed, p: HppParams, serve: Serve): number | null {
-  const m = materialCost(prod, p)
-  if (prod.category === 'makanan') return serve === 'hot' ? m : null
-  const sugar = prod.category === 'kopi' ? sugarCost(p) : 0  // sachet sudah premix
-  return m + sugar + (serve === 'hot' ? overheadHot(p) : overheadCold(p))
-}
-
-export function sellPrice(prod: Pick<HppProduct, 'sell_hot' | 'sell_cold'>, serve: Serve): number | null {
-  return serve === 'hot' ? prod.sell_hot : prod.sell_cold
+export function recipeCost(lines: Pick<RecipeItem, 'ingredient_id' | 'qty'>[], ings: Map<string, Pick<Ingredient, 'pack_price' | 'pack_qty'>>): number {
+  return lines.reduce((s, l) => s + lineCost(l, ings), 0)
 }
 
 // Persen 0–100; null kalau tidak ada harga jual
@@ -99,29 +90,33 @@ export function margin(sell: number | null, cost: number | null): number | null 
   return (sell - cost) / sell * 100
 }
 
-export interface Row { prod: HppProduct; cost: number | null; sell: number | null; profit: number | null; margin: number | null }
+export interface MenuRow { menu: HppMenu; lines: RecipeItem[]; cost: number; sell: number | null; profit: number | null; margin: number | null }
 
-export function rowFor(prod: HppProduct, p: HppParams, serve: Serve): Row {
-  const cost = hpp(prod, p, serve)
-  const sell = sellPrice(prod, serve)
-  return { prod, cost, sell, profit: sell && cost !== null ? sell - cost : null, margin: margin(sell, cost) }
+// null = menu ini tidak punya versi tersebut (tanpa harga jual & tanpa resep)
+export function menuRow(menu: HppMenu, serve: Serve, recipe: RecipeItem[], ings: Map<string, Ingredient>): MenuRow | null {
+  if (!servesOf(menu).includes(serve)) return null
+  const lines = recipe.filter(r => r.serve === serve && (!r.menu_id || r.menu_id === menu.id))
+  const sell = serve === 'hot' ? menu.sell_hot : menu.sell_cold
+  if (!sell && lines.length === 0) return null
+  const cost = recipeCost(lines, ings)
+  return { menu, lines, cost, sell, profit: sell ? sell - cost : null, margin: margin(sell, cost) }
 }
 
 // ---------- Stok ----------
 
 export type StockLevel = 'none' | 'out' | 'low' | 'ok'
 
-export function stockLevel(prod: Pick<HppProduct, 'stock' | 'stock_threshold'>): StockLevel {
-  if (prod.stock === null) return 'none'
-  if (prod.stock <= 0) return 'out'
-  if (prod.stock <= prod.stock_threshold) return 'low'
+export function stockLevel(i: Pick<Ingredient, 'stock' | 'stock_threshold'>): StockLevel {
+  if (i.stock === null) return 'none'
+  if (i.stock <= 0) return 'out'
+  if (i.stock <= i.stock_threshold) return 'low'
   return 'ok'
 }
 
-const movingRank = (m: HppProduct['moving']) => m === 'fast' ? 0 : m === null ? 1 : 2
+export const movingRank = (m: Ingredient['moving']) => m === 'fast' ? 0 : m === null ? 1 : 2
 
 // Prioritas restock: habis dulu, lalu menipis; di dalamnya fast-moving dulu
-export function restockList<T extends Pick<HppProduct, 'stock' | 'stock_threshold' | 'moving' | 'name'>>(items: T[]): T[] {
+export function restockList<T extends Pick<Ingredient, 'stock' | 'stock_threshold' | 'moving' | 'name'>>(items: T[]): T[] {
   const lvl = (i: T) => stockLevel(i) === 'out' ? 0 : 1
   return items
     .filter(i => stockLevel(i) === 'out' || stockLevel(i) === 'low')
@@ -189,7 +184,7 @@ export function simulate(lines: CartLine[], v: Voucher, fee: number): Simulation
 }
 
 // Saran penutup kekurangan menuju target: fast-moving dulu, lalu yang langsung menutup kekurangan dengan sisa paling kecil
-export function fillSuggestions<T extends Pick<HppProduct, 'pack_price' | 'moving' | 'name'>>(products: T[], gap: number, limit = 5): T[] {
+export function fillSuggestions<T extends Pick<Ingredient, 'pack_price' | 'moving' | 'name'>>(products: T[], gap: number, limit = 5): T[] {
   if (gap <= 0) return []
   return products
     .filter(p => p.pack_price > 0)

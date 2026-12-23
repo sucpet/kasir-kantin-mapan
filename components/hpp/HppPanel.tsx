@@ -1,41 +1,50 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
-import { HppProduct, HppParams, DEFAULT_PARAMS, parseParams } from '@/lib/hpp'
-import HppProdukTab from './HppProdukTab'
-import HppBiayaTab from './HppBiayaTab'
+import { Ingredient, HppMenu, RecipeItem, HppParams, DEFAULT_PARAMS, parseParams } from '@/lib/hpp'
+import HppMenuTab from './HppMenuTab'
+import HppBahanTab from './HppBahanTab'
 import HppBelanjaTab from './HppBelanjaTab'
 import HppStokTab from './HppStokTab'
 import { Chip } from './ui'
 
-type Sub = 'produk' | 'biaya' | 'belanja' | 'stok'
+type Sub = 'menu' | 'bahan' | 'belanja' | 'stok'
 
 const SUBS: { id: Sub; label: string }[] = [
-  { id: 'produk', label: '📊 Menu & Margin' },
-  { id: 'biaya', label: '🧮 Biaya Dasar' },
+  { id: 'menu', label: '📊 Menu & Margin' },
+  { id: 'bahan', label: '🥫 Bahan Baku' },
   { id: 'belanja', label: '🛒 Simulator Belanja' },
   { id: 'stok', label: '📦 Stok Bahan' },
 ]
 
 export interface HppData {
-  products: HppProduct[]
+  ingredients: Ingredient[]
+  ingById: Map<string, Ingredient>
+  menus: HppMenu[]
+  recipe: RecipeItem[]
   params: HppParams
   reload: () => Promise<void>
-  patchProduct: (id: string, patch: Partial<HppProduct>) => Promise<boolean>
-  saveParams: (p: HppParams) => Promise<boolean>
+  patchIngredient: (id: string, patch: Partial<Ingredient>) => Promise<boolean>
   onToast: (msg: string) => void
 }
 
 export default function HppPanel({ onToast }: { onToast: (msg: string) => void }) {
-  const [sub, setSub] = useState<Sub>('produk')
-  const [products, setProducts] = useState<HppProduct[]>([])
+  const [sub, setSub] = useState<Sub>('menu')
+  const [ingredients, setIngredients] = useState<Ingredient[]>([])
+  const [menus, setMenus] = useState<HppMenu[]>([])
+  const [recipe, setRecipe] = useState<RecipeItem[]>([])
   const [params, setParams] = useState<HppParams>(DEFAULT_PARAMS)
   const [loading, setLoading] = useState(true)
   const [missing, setMissing] = useState(false)
 
-  const apply = useCallback(({ prod, set }: Awaited<ReturnType<typeof fetchAll>>) => {
-    if (prod.error) setMissing(true)
-    else { setMissing(false); setProducts((prod.data ?? []).map(normalize)) }
+  const apply = useCallback(({ ing, men, rec, set }: Awaited<ReturnType<typeof fetchAll>>) => {
+    if (ing.error || men.error || rec.error) setMissing(true)
+    else {
+      setMissing(false)
+      setIngredients((ing.data ?? []).map(i => ({ ...i, pack_price: Number(i.pack_price), pack_qty: Number(i.pack_qty) })))
+      setMenus(men.data ?? [])
+      setRecipe((rec.data ?? []).map(r => ({ ...r, qty: Number(r.qty) })))
+    }
     setParams(parseParams(set.data?.value))
     setLoading(false)
   }, [])
@@ -48,21 +57,15 @@ export default function HppPanel({ onToast }: { onToast: (msg: string) => void }
     return () => { live = false }
   }, [apply])
 
-  async function patchProduct(id: string, patch: Partial<HppProduct>) {
-    const { error } = await supabase.from('hpp_products').update(patch).eq('id', id)
+  async function patchIngredient(id: string, patch: Partial<Ingredient>) {
+    const { error } = await supabase.from('hpp_ingredients').update(patch).eq('id', id)
     if (error) { onToast('Gagal menyimpan'); return false }
-    setProducts(prev => prev.map(p => p.id === id ? { ...p, ...patch } : p))
+    setIngredients(prev => prev.map(p => p.id === id ? { ...p, ...patch } : p))
     return true
   }
 
-  async function saveParams(p: HppParams) {
-    const { error } = await supabase.from('settings').upsert({ key: 'hpp_params', value: JSON.stringify(p) })
-    if (error) { onToast('Gagal menyimpan biaya'); return false }
-    setParams(p)
-    return true
-  }
-
-  const data: HppData = { products, params, reload, patchProduct, saveParams, onToast }
+  const ingById = new Map(ingredients.map(i => [i.id, i]))
+  const data: HppData = { ingredients, ingById, menus, recipe, params, reload, patchIngredient, onToast }
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
@@ -73,12 +76,12 @@ export default function HppPanel({ onToast }: { onToast: (msg: string) => void }
         <div className="text-center py-8 text-[var(--color-muted)] text-[length:calc(13px*var(--fs))]">Memuat...</div>
       ) : missing ? (
         <div className="p-6 text-center text-[length:calc(13px*var(--fs))] text-[var(--color-muted)]">
-          Tabel HPP belum ada. Jalankan <b>supabase/migrations/013_hpp.sql</b> di Supabase SQL Editor, lalu muat ulang.
+          Tabel HPP belum lengkap. Jalankan <b>supabase/migrations/014_hpp_recipes.sql</b> di Supabase SQL Editor, lalu muat ulang.
         </div>
       ) : (
         <div className="flex-1 overflow-hidden flex flex-col">
-          {sub === 'produk' && <HppProdukTab {...data} />}
-          {sub === 'biaya' && <HppBiayaTab {...data} />}
+          {sub === 'menu' && <HppMenuTab {...data} />}
+          {sub === 'bahan' && <HppBahanTab {...data} />}
           {sub === 'belanja' && <HppBelanjaTab {...data} />}
           {sub === 'stok' && <HppStokTab {...data} />}
         </div>
@@ -88,14 +91,11 @@ export default function HppPanel({ onToast }: { onToast: (msg: string) => void }
 }
 
 async function fetchAll() {
-  const [prod, set] = await Promise.all([
-    supabase.from('hpp_products').select('*').order('category').order('name'),
+  const [ing, men, rec, set] = await Promise.all([
+    supabase.from('hpp_ingredients').select('*').order('category').order('name'),
+    supabase.from('hpp_menus').select('*').order('category').order('name'),
+    supabase.from('hpp_recipe_items').select('*'),
     supabase.from('settings').select('value').eq('key', 'hpp_params').maybeSingle(),
   ])
-  return { prod, set }
-}
-
-// numeric dari Postgres bisa datang sebagai string
-function normalize(r: HppProduct): HppProduct {
-  return { ...r, pack_price: Number(r.pack_price), pack_qty: Number(r.pack_qty) }
+  return { ing, men, rec, set }
 }

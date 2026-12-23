@@ -1,35 +1,35 @@
 'use client'
 import { useState } from 'react'
-import { HppProduct, CATEGORY_LABEL, HppCategory, stockLevel, restockList } from '@/lib/hpp'
+import { Ingredient, INGREDIENT_CATEGORY, IngredientCategory, stockLevel, restockList } from '@/lib/hpp'
 import type { HppData } from './HppPanel'
 import { MovingBadge, Chip, rpr } from './ui'
 
 type Filter = 'all' | 'tracked' | 'fast' | 'slow'
 
-export default function HppStokTab({ products, patchProduct }: HppData) {
+export default function HppStokTab({ ingredients, patchIngredient }: HppData) {
   const [filter, setFilter] = useState<Filter>('all')
   const [edits, setEdits] = useState<Record<string, string>>({})
 
-  const restock = restockList(products)
-  const shown = products.filter(p =>
+  const restock = restockList(ingredients)
+  const shown = ingredients.filter(p =>
     filter === 'tracked' ? p.stock !== null : filter === 'fast' ? p.moving === 'fast' : filter === 'slow' ? p.moving === 'slow' : true)
-  const byCat = (Object.keys(CATEGORY_LABEL) as HppCategory[])
+  const byCat = (Object.keys(INGREDIENT_CATEGORY) as IngredientCategory[])
     .map(c => [c, shown.filter(p => p.category === c)] as const).filter(([, list]) => list.length)
 
-  async function setStock(p: HppProduct, value: number | null) {
-    await patchProduct(p.id, { stock: value === null ? null : Math.max(0, value) })
+  async function setStock(p: Ingredient, value: number | null) {
+    await patchIngredient(p.id, { stock: value === null ? null : Math.max(0, value) })
     setEdits(e => { const n = { ...e }; delete n[p.id]; return n })
   }
 
-  function commit(p: HppProduct, field: 'stock' | 'stock_threshold') {
+  function commit(p: Ingredient, field: 'stock' | 'stock_threshold') {
     const key = `${p.id}:${field}`
     if (!(key in edits)) return
     const n = parseInt(edits[key])
-    if (!isNaN(n) && n >= 0) patchProduct(p.id, { [field]: n })
+    if (!isNaN(n) && n >= 0) patchIngredient(p.id, { [field]: n })
     setEdits(e => { const x = { ...e }; delete x[key]; return x })
   }
 
-  const numInput = (p: HppProduct, field: 'stock' | 'stock_threshold', cls: string) => {
+  const numInput = (p: Ingredient, field: 'stock' | 'stock_threshold', cls: string) => {
     const key = `${p.id}:${field}`
     return (
       <input type="number" inputMode="numeric" value={key in edits ? edits[key] : String(p[field] ?? '')}
@@ -39,7 +39,7 @@ export default function HppStokTab({ products, patchProduct }: HppData) {
     )
   }
 
-  const level = (p: HppProduct) => {
+  const level = (p: Ingredient) => {
     const l = stockLevel(p)
     if (l === 'none') return <span className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)]">—</span>
     const cls = l === 'out' ? 'bg-[var(--color-danger-light)] text-[var(--color-danger)]'
@@ -56,7 +56,7 @@ export default function HppStokTab({ products, patchProduct }: HppData) {
         <div className="text-[length:calc(13px*var(--fs))] font-extrabold mb-1.5">🛍️ Prioritas restock</div>
         {restock.length === 0 ? (
           <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)]">
-            {products.some(p => p.stock !== null) ? '✓ Semua stok bahan aman' : 'Aktifkan pantau stok di bawah untuk melihat prioritas belanja.'}
+            {ingredients.some(p => p.stock !== null) ? '✓ Semua stok bahan aman' : 'Aktifkan pantau stok di bawah untuk melihat prioritas belanja.'}
           </p>
         ) : (
           <ol className="flex flex-col gap-1">
@@ -79,7 +79,7 @@ export default function HppStokTab({ products, patchProduct }: HppData) {
       <div className="flex-1 overflow-y-auto p-3">
         {byCat.map(([cat, list]) => (
           <div key={cat} className="mb-4">
-            <div className="text-[length:calc(11px*var(--fs))] font-extrabold uppercase tracking-wider text-[var(--color-muted)] mb-2">{CATEGORY_LABEL[cat]}</div>
+            <div className="text-[length:calc(11px*var(--fs))] font-extrabold uppercase tracking-wider text-[var(--color-muted)] mb-2">{INGREDIENT_CATEGORY[cat]}</div>
             {list.map(p => (
               <div key={p.id} className="bg-white border border-[var(--color-border)] rounded-xl mb-2 px-3 py-2.5">
                 <div className="flex items-center gap-2">
@@ -95,8 +95,8 @@ export default function HppStokTab({ products, patchProduct }: HppData) {
                   </button>
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                  {(['fast', null, 'slow'] as HppProduct['moving'][]).map(m => (
-                    <button key={String(m)} onClick={() => patchProduct(p.id, { moving: m })}
+                  {(['fast', null, 'slow'] as Ingredient['moving'][]).map(m => (
+                    <button key={String(m)} onClick={() => patchIngredient(p.id, { moving: m })}
                       className={`px-2 py-0.5 rounded-full text-[length:calc(10px*var(--fs))] font-bold border ${p.moving === m ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
                       {m === 'fast' ? '⚡ Fast' : m === 'slow' ? '🐢 Slow' : 'Biasa'}
                     </button>

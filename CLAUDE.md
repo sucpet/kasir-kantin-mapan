@@ -40,7 +40,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 ### HPP / COGS (Kelola → 💰 HPP)
 
-Behind the Kelola PIN, a POS | HPP switch opens `components/hpp/HppPanel.tsx`: Menu & Margin, Biaya Dasar (cost parameters), Simulator Belanja (marketplace voucher), Stok Bahan (fast/slow-moving restock). Data: `hpp_products`, `hpp_price_history` (migration 013) and `settings.hpp_params` (JSON). Separate from POS `menu_items`. All formulas live in `lib/hpp.ts`; check with `node scripts/check-hpp.mjs`.
+Behind the Kelola PIN, a POS | HPP switch opens `components/hpp/HppPanel.tsx`: Menu & Margin, Bahan Baku, Simulator Belanja (marketplace voucher), Stok Bahan (fast/slow-moving restock). HPP is recipe-based: `hpp_menus` each have Panas/Dingin recipes in `hpp_recipe_items` (makanan: one recipe, stored as `hot`) built from `hpp_ingredients` (pack price ÷ pack qty = cost per unit); price history in `hpp_price_history`. Migrations 013 + 014. Separate from POS `menu_items`. Formulas in `lib/hpp.ts`; check with `node scripts/check-hpp.mjs`.
 
 ### Order lifecycle
 
