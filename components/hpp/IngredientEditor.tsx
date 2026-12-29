@@ -93,7 +93,7 @@ export default function IngredientEditor({ ingredient, menus, recipe, params, re
 
   return (
     <Modal size="lg" onClose={onClose}>
-      <h2 className="text-[length:calc(16px*var(--fs))] font-extrabold text-center mb-4">{ingredient ? '✏️ Edit Bahan Baku' : '➕ Tambah Bahan Baku'}</h2>
+      <h2 className="text-[length:calc(16px*var(--fs))] font-extrabold text-center mb-4">{ingredient ? '✏️ Detail Bahan' : '➕ Bahan Baru'}</h2>
 
       <Field label="Nama *"><input value={form.name} onChange={set('name')} placeholder="cth: Kapal Api Silver 350gr" className={inputCls} /></Field>
       <div className="grid grid-cols-2 gap-2">
@@ -103,16 +103,16 @@ export default function IngredientEditor({ ingredient, menus, recipe, params, re
             {(Object.keys(INGREDIENT_CATEGORY) as IngredientCategory[]).map(c => <option key={c} value={c}>{INGREDIENT_CATEGORY[c]}</option>)}
           </select>
         </Field>
-        <Field label="Kecepatan laku">
+        <Field label="Seberapa cepat habis">
           <select value={form.moving} onChange={set('moving')} className={`${inputCls} bg-white`}>
             <option value="">— Biasa</option>
-            <option value="fast">⚡ Fast-moving</option>
-            <option value="slow">🐢 Slow-moving</option>
+            <option value="fast">⚡ Cepat habis</option>
+            <option value="slow">🐢 Lambat habis</option>
           </select>
         </Field>
       </div>
       <div className="grid grid-cols-3 gap-2">
-        <Field label="Harga kemasan *">
+        <Field label="Harga 1 kemasan *">
           <input inputMode="decimal" value={form.pack_price} onChange={set('pack_price')} placeholder="30139" className={inputCls} />
         </Field>
         <Field label="Isi kemasan *">
@@ -125,13 +125,13 @@ export default function IngredientEditor({ ingredient, menus, recipe, params, re
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Harga eceran / kemasan" hint="Pembanding (opsional)">
+        <Field label="Harga eceran (pembanding)" hint="Boleh kosong">
           <input inputMode="decimal" value={form.retail_price} onChange={set('retail_price')} placeholder="—" className={inputCls} />
         </Field>
-        <Field label="Peruntukan overhead" hint="1 unit per cup, otomatis">
+        <Field label="Dipakai tiap gelas?" hint="Kalau ya, otomatis masuk modal: 1 per gelas">
           <select value={form.overhead} onChange={set('overhead')} className={`${inputCls} bg-white`}>
-            <option value="">— Bukan overhead</option>
-            {(Object.keys(OVERHEAD_LABEL) as Overhead[]).map(o => <option key={o} value={o}>{OVERHEAD_LABEL[o]}</option>)}
+            <option value="">— Tidak</option>
+            {(Object.keys(OVERHEAD_LABEL) as Overhead[]).map(o => <option key={o} value={o}>Ya, tiap gelas {OVERHEAD_LABEL[o].toLowerCase()}</option>)}
           </select>
         </Field>
       </div>

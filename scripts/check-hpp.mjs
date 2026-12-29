@@ -1,6 +1,6 @@
 // Self-check HPP resep & simulasi voucher terhadap angka di dokumen konteks. Jalankan: node scripts/check-hpp.mjs
 import assert from 'node:assert/strict'
-import { unitCost, sugarCost, overheadCost, tierPrice, menuRow, margin, servesOf, sellPrices, DEFAULT_PARAMS, simulate, voucherTarget, voucherDiscount, fillSuggestions, restockList, parseParams } from '../lib/hpp.ts'
+import { unitCost, sugarCost, overheadCost, tierPrice, menuRow, margin, servesOf, sellPrices, DEFAULT_PARAMS, simulate, voucherTarget, voucherDiscount, fillSuggestions, restockList, parseParams, priceImpact } from '../lib/hpp.ts'
 
 const near = (a, b, tol = 0.001) => assert.ok(Math.abs(a - b) <= tol, `${a} ≉ ${b}`)
 
@@ -118,6 +118,19 @@ assert.deepEqual(rs.map(r => r.name), ['out-slow', 'low-fast', 'low-slow'])
 assert.equal(parseParams('{"coffee_g":10,"app_fee":1500}').app_fee, 1500)
 assert.equal(parseParams('{"coffee_g":10,"app_fee":1500}').coffee_g, 10)
 assert.equal(parseParams('{"app_fee":"x","sugar_id":"abc"}').app_fee, 1000)
+// Dampak harga: Sopi Aceh 80000 → 100000/kg = +20/gr × 8 gr = +160 di Kopi Aceh panas & dingin saja
+const menus = cases.map(c => c[0])
+const imp = priceImpact('sopic', 100000, menus, ctx)
+assert.deepEqual(imp.map(x => `${x.menu.id}:${x.serve}`), ['kopi-aceh:hot', 'kopi-aceh:cold'])
+near(imp[0].after.cost - imp[0].before.cost, 160, 1e-6)
+// Gelas panas naik: semua menu panas kena, dingin tidak
+assert.equal(priceImpact('gelas', 300000, menus, ctx).every(x => x.serve === 'hot'), true)
+assert.equal(priceImpact('gelas', 300000, menus, ctx).length, 5)
+// Sachet auto_price: modal ABC 860 → 1600/sachet melewati tier 1500 → harga jual 5000 → 6000
+const amhUp = priceImpact('amh', 16000, menus, ctx).find(x => x.menu.id === 'amh' && x.serve === 'hot')
+assert.equal(amhUp.before.sell, 5000); assert.equal(amhUp.after.sell, 6000)
+assert.deepEqual(priceImpact('tidak-ada', 1, menus, ctx), [])
+
 assert.equal(parseParams('{"sugar_id":"abc"}').sugar_id, 'abc')
 assert.deepEqual(parseParams('{"tier_prices":[4000,null]}').tier_prices, [4000, 6000, 7000])
 assert.deepEqual(parseParams('rusak'), DEFAULT_PARAMS)

@@ -183,6 +183,23 @@ export function menuRow(menu: HppMenu, serve: Serve, ctx: Ctx): MenuRow | null {
   return { menu, lines, material, sugar, overhead, cost, sell, profit: sell ? sell - cost : null, margin: margin(sell, cost) }
 }
 
+// Dampak ganti harga kemasan satu bahan ke semua menu (resep, gula standar, overhead)
+export interface PriceImpact { menu: HppMenu; serve: Serve; before: MenuRow; after: MenuRow }
+
+export function priceImpact(ingredientId: string, newPackPrice: number, menus: HppMenu[], ctx: Ctx): PriceImpact[] {
+  const old = ctx.ingById.get(ingredientId)
+  if (!old) return []
+  const patched = { ...old, pack_price: newPackPrice }
+  const ingredients = ctx.ingredients.map(i => i.id === ingredientId ? patched : i)
+  const next: Ctx = { ...ctx, ingredients, ingById: new Map(ingredients.map(i => [i.id, i])) }
+  const out: PriceImpact[] = []
+  for (const menu of menus) for (const serve of servesOf(menu)) {
+    const before = menuRow(menu, serve, ctx), after = menuRow(menu, serve, next)
+    if (before && after && Math.abs(after.cost - before.cost) > 1e-9) out.push({ menu, serve, before, after })
+  }
+  return out
+}
+
 // ---------- Stok ----------
 
 export type StockLevel = 'none' | 'out' | 'low' | 'ok'
