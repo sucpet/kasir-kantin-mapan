@@ -4,7 +4,7 @@ import { Minus, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, CartItem, Order } from '@/lib/types'
 import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine } from '@/lib/utils'
-import { isConnected, printReceipt } from '@/lib/printer'
+import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
 import Modal from '@/components/Modal'
 import ConfirmModal from '@/components/ConfirmModal'
 
@@ -144,9 +144,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
     if (isConnected()) {
       printReceipt(text).catch(() => onToast('Gagal print ke printer Bluetooth'))
     } else {
-      const pz = document.getElementById('print-zone')
-      if (pz) pz.textContent = text
-      setTimeout(() => window.print(), 150)
+      setTimeout(() => printViaBrowser(text), 150)
     }
   }
 
@@ -366,7 +364,6 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
         />
       )}
 
-      <div id="print-zone" className="hidden" />
     </div>
   )
 }

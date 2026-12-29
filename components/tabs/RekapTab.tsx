@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
 import { rp, fmtTime, fmtDate, todayStr, shiftDate, dateKey } from '@/lib/utils'
 import Modal from '@/components/Modal'
+import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
 
 export default function RekapTab() {
   const [date, setDate] = useState(todayStr())
@@ -64,9 +65,12 @@ export default function RekapTab() {
   }
 
   function doPrint(o: Order) {
-    const pz = document.getElementById('print-zone-rekap')
-    if (pz) pz.textContent = buildReceipt(o)
-    window.print()
+    const text = buildReceipt(o)
+    if (isConnected()) {
+      printReceipt(text).catch(() => printViaBrowser(text))
+    } else {
+      printViaBrowser(text)
+    }
   }
 
   const isToday = date === todayStr()
@@ -207,7 +211,6 @@ export default function RekapTab() {
         </Modal>
       )}
 
-      <div id="print-zone-rekap" className="hidden" />
     </div>
   )
 }

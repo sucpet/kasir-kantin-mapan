@@ -110,14 +110,21 @@ textarea::placeholder {
   opacity: 1;
 }
 
+#print-root { display: none; }
+
+/* Struk: hanya #print-root yang dicetak. Lebar mengikuti kertas (58/80 mm), baris panjang dilipat */
 @media print {
-  body > *:not(#print-zone):not(#print-zone-rekap) { display: none !important; }
-  #print-zone, #print-zone-rekap {
+  @page { margin: 0; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body > *:not(#print-root) { display: none !important; }
+  #print-root {
     display: block !important;
+    padding: 2mm 3mm;
     font-family: 'Courier New', monospace;
-    font-size: 11pt;
-    line-height: 1.7;
+    font-size: 9pt;
+    line-height: 1.4;
     color: #000;
-    white-space: pre;
+    white-space: pre-wrap;
+    word-break: break-word;
   }
 }

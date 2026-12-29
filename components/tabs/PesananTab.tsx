@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
 import { rp, fmtTime, inQueue, isServed, qrisAmount } from '@/lib/utils'
-import { isConnected, printReceipt } from '@/lib/printer'
+import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
 import Modal from '@/components/Modal'
 import PayModal from '@/components/PayModal'
 
@@ -148,9 +148,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
         onToast('🖨️ Struk berhasil dikirim ke printer')
       } catch { onToast('Gagal print ke printer Bluetooth') }
     } else {
-      const pz = document.getElementById('print-zone')
-      if (pz) pz.textContent = text
-      window.print()
+      printViaBrowser(text)
     }
   }
 
@@ -334,7 +332,6 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
         </Modal>
       )}
 
-      <div id="print-zone" className="hidden" />
     </div>
   )
 }

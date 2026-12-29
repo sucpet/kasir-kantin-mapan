@@ -137,3 +137,18 @@ export async function printReceipt(receiptText: string): Promise<void> {
   const data = toEscPos(receiptText)
   await sendRaw(data)
 }
+
+// Cetak lewat dialog browser (printer thermal yang terpasang di HP/PC, USB, atau Bluetooth biasa).
+// Struk ditaruh langsung di bawah <body>: CSS @media print hanya menampilkan #print-root.
+export function printViaBrowser(text: string) {
+  if (typeof document === 'undefined') return
+  let el = document.getElementById('print-root')
+  if (!el) {
+    el = document.createElement('div')
+    el.id = 'print-root'
+    document.body.appendChild(el)
+  }
+  el.textContent = text
+  // beri waktu browser menggambar ulang sebelum dialog cetak (Safari/Android)
+  setTimeout(() => window.print(), 50)
+}
