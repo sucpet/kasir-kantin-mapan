@@ -15,7 +15,7 @@ export function marginTone(m: number | null): string {
   if (m === null) return 'text-[var(--color-muted)]'
   if (m >= 65) return 'text-[var(--color-success-text)]'
   if (m >= 50) return 'text-[var(--color-accent-text)]'
-  return 'text-[var(--color-danger)]'
+  return 'text-[var(--color-danger-text)]'
 }
 
 export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {

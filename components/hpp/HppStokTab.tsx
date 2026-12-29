@@ -42,7 +42,7 @@ export default function HppStokTab({ ingredients, patchIngredient }: HppData) {
   const level = (p: Ingredient) => {
     const l = stockLevel(p)
     if (l === 'none') return <span className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)]">—</span>
-    const cls = l === 'out' ? 'bg-[var(--color-danger-light)] text-[var(--color-danger)]'
+    const cls = l === 'out' ? 'bg-[var(--color-danger-light)] text-[var(--color-danger-text)]'
       : l === 'low' ? 'bg-[var(--color-accent-light)] text-[var(--color-accent-text)]'
       : 'bg-[var(--color-success-light)] text-[var(--color-success-text)]'
     return <span className={`px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-bold ${cls}`}>{l === 'out' ? 'Habis' : l === 'low' ? `⚠ ${p.stock}` : p.stock}</span>

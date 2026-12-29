@@ -143,7 +143,7 @@ export default function KelolaPanel({ onClose, onToast, onLogout }: Props) {
                   </p>
                   {pinInput(pin, setPin, true)}
                   {creating && pinInput(pin2, setPin2)}
-                  {error && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger)] font-bold mb-2">{error}</p>}
+                  {error && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger-text)] font-bold mb-2">{error}</p>}
                   <button onClick={submitPin} disabled={pin.length < 4 || (creating && pin2.length < 4)}
                     className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(15px*var(--fs))] font-bold disabled:opacity-40">
                     {creating ? 'Simpan PIN & Buka' : 'Buka'}
@@ -161,7 +161,7 @@ export default function KelolaPanel({ onClose, onToast, onLogout }: Props) {
               <button onClick={() => setShowSettings(true)} className={rowBtn}>🖨️ Pengaturan (printer, QRIS, PIN pelanggan)</button>
               <button onClick={() => setShowQR(true)} className={rowBtn}>📱 QR Pesan untuk pelanggan</button>
               <button onClick={() => { setChangingPin(true); setUnlocked(false) }} className={rowBtn}>🔑 Ganti PIN Kelola</button>
-              <button onClick={onLogout} className={`${rowBtn} !text-[var(--color-danger)] !border-[var(--color-danger)]`}>🚪 Keluar dari akun</button>
+              <button onClick={onLogout} className={`${rowBtn} !text-[var(--color-danger-text)] !border-[var(--color-danger)]`}>🚪 Keluar dari akun</button>
             </div>
           </div>
         ) : screen.startsWith('hpp-') ? (

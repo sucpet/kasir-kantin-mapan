@@ -183,7 +183,7 @@ export default function IngredientEditor({ ingredient, menus, recipe, params, re
               <span className="text-[length:calc(10px*var(--fs))] text-[var(--color-muted)] whitespace-nowrap">{new Date(h.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: '2-digit' })}</span>
               <button onClick={() => setForm(f => ({ ...f, pack_price: String(h.price) }))} title="Pakai sebagai harga kemasan"
                 className="text-[length:calc(10px*var(--fs))] font-bold text-[var(--color-primary)] hover:underline whitespace-nowrap">Pakai</button>
-              <button onClick={() => removeHistory(h.id)} className="text-[var(--color-danger)] opacity-60 hover:opacity-100">✕</button>
+              <button onClick={() => removeHistory(h.id)} className="text-[var(--color-danger-text)] opacity-60 hover:opacity-100">✕</button>
             </div>
           ))}
         </div>
@@ -192,7 +192,7 @@ export default function IngredientEditor({ ingredient, menus, recipe, params, re
       <button onClick={save} disabled={saving} className={`${primaryBtn} mb-1.5`}>{saving ? 'Menyimpan...' : '💾 Simpan'}</button>
       {ingredient && (
         <button onClick={() => usedIn.length ? onToast('Hapus dulu dari resep menu yang memakainya') : setConfirmDelete(true)}
-          className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-semibold text-[var(--color-danger)] mb-1.5">
+          className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-semibold text-[var(--color-danger-text)] mb-1.5">
           🗑️ Hapus bahan
         </button>
       )}

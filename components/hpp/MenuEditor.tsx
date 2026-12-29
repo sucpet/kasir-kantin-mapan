@@ -178,7 +178,7 @@ export default function MenuEditor({ menu, menus, recipe, ingredients, ingById, 
                   <span className="w-[calc(56px*var(--fs))] text-right text-[length:calc(11px*var(--fs))] tabular-nums">
                     {ing ? rpr(lineCost({ ingredient_id: l.ingredient_id, qty: std ? null : num(l.qty) ?? 0 }, ingById, params)) : ''}
                   </span>
-                  <button onClick={() => setLines(x => ({ ...x, [s]: x[s].filter(y => y.key !== l.key) }))} className="text-[var(--color-danger)] opacity-60 hover:opacity-100 px-0.5">✕</button>
+                  <button onClick={() => setLines(x => ({ ...x, [s]: x[s].filter(y => y.key !== l.key) }))} className="text-[var(--color-danger-text)] opacity-60 hover:opacity-100 px-0.5">✕</button>
                 </div>
               )
             })}
@@ -215,7 +215,7 @@ export default function MenuEditor({ menu, menus, recipe, ingredients, ingById, 
 
       <button onClick={save} disabled={saving} className={`${primaryBtn} mb-1.5`}>{saving ? 'Menyimpan...' : '💾 Simpan'}</button>
       {menu && (
-        <button onClick={() => setConfirmDelete(true)} className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-semibold text-[var(--color-danger)] mb-1.5">
+        <button onClick={() => setConfirmDelete(true)} className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-semibold text-[var(--color-danger-text)] mb-1.5">
           🗑️ Hapus menu
         </button>
       )}

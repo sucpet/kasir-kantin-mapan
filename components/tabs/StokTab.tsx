@@ -97,7 +97,7 @@ export default function StokTab({ onToast }: Props) {
   function StockBadge({ item }: { item: MenuItem }) {
     if (item.stock === null) return <span className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)]">—</span>
     if (item.stock === 0) return (
-      <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-[var(--color-danger-light)] text-[var(--color-danger)]">Habis</span>
+      <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-[var(--color-danger-light)] text-[var(--color-danger-text)]">Habis</span>
     )
     if (item.stock <= item.stock_threshold) return (
       <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-amber-100 text-amber-700">⚠ {item.stock}</span>
@@ -119,7 +119,7 @@ export default function StokTab({ onToast }: Props) {
         </div>
         <div className="flex flex-wrap gap-2">
           {habisCount > 0 && (
-            <span className="px-2.5 py-1 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-[var(--color-danger-light)] text-[var(--color-danger)]">
+            <span className="px-2.5 py-1 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-[var(--color-danger-light)] text-[var(--color-danger-text)]">
               🔴 {habisCount} Habis
             </span>
           )}
@@ -178,12 +178,12 @@ export default function StokTab({ onToast }: Props) {
                       <button
                         onClick={() => quickAdd(item, -10)}
                         disabled={!!saving[item.id] || item.stock <= 0}
-                        className="px-2.5 py-1.5 text-[length:calc(11px*var(--fs))] font-bold rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] disabled:opacity-40 hover:border-[var(--color-danger)] hover:text-[var(--color-danger)] transition-colors"
+                        className="px-2.5 py-1.5 text-[length:calc(11px*var(--fs))] font-bold rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] disabled:opacity-40 hover:border-[var(--color-danger)] hover:text-[var(--color-danger-text)] transition-colors"
                       >−10</button>
                       <button
                         onClick={() => quickAdd(item, -5)}
                         disabled={!!saving[item.id] || item.stock <= 0}
-                        className="px-2.5 py-1.5 text-[length:calc(11px*var(--fs))] font-bold rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] disabled:opacity-40 hover:border-[var(--color-danger)] hover:text-[var(--color-danger)] transition-colors"
+                        className="px-2.5 py-1.5 text-[length:calc(11px*var(--fs))] font-bold rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] disabled:opacity-40 hover:border-[var(--color-danger)] hover:text-[var(--color-danger-text)] transition-colors"
                       >−5</button>
                       <input
                         type="number"

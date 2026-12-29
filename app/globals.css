@@ -29,9 +29,10 @@
   --color-accent-light: #36200F;
 
   /* Status */
-  --color-success: #35A468;
+  --color-success: #1F7A4A;
   --color-success-light: #13241A;
-  --color-danger: #E0533A;
+  --color-danger: #B8431F;
+  --color-danger-text: #F07A5F;
   --color-danger-light: #3A1610;
   --color-info: #287783;
   --color-info-text: #6BBAC6;

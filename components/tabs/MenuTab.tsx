@@ -297,7 +297,7 @@ export default function MenuTab({ onToast }: MenuTabProps) {
                     placeholder="Nama pilihan (cth: Potongan)"
                     className="flex-1 px-2.5 py-1.5 border-[1.5px] border-[var(--color-border)] rounded-lg text-[length:calc(12px*var(--fs))] outline-none focus:border-[var(--color-primary)] bg-white"
                   />
-                  <button onClick={() => removeGroup(gi)} className="text-[var(--color-danger)] text-[length:calc(13px*var(--fs))] px-1.5 hover:opacity-70">✕</button>
+                  <button onClick={() => removeGroup(gi)} className="text-[var(--color-danger-text)] text-[length:calc(13px*var(--fs))] px-1.5 hover:opacity-70">✕</button>
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 mb-2 text-[length:calc(11px*var(--fs))] text-[var(--color-muted)]">
                   <label className="flex items-center gap-1.5">

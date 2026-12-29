@@ -146,7 +146,7 @@ export default function RekapTab() {
                       </span>
                     )}
                   </div>
-                  <div className={`text-[length:calc(13px*var(--fs))] font-extrabold tabular-nums ${(o.status === 'paid' || o.status === 'done') ? 'text-[var(--color-success)]' : 'text-[var(--color-accent)]'}`}>
+                  <div className={`text-[length:calc(13px*var(--fs))] font-extrabold tabular-nums ${(o.status === 'paid' || o.status === 'done') ? 'text-[var(--color-success-text)]' : 'text-[var(--color-accent)]'}`}>
                     {rp(o.total)}
                   </div>
                   {o.source === 'customer' && (o.status === 'paid' || o.status === 'done') && (

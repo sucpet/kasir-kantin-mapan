@@ -258,11 +258,11 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <button onClick={() => adjustQty(item.cartKey, -1)} className="w-[calc(22px*var(--fs))] h-[calc(22px*var(--fs))] rounded-full border-[1.5px] border-[var(--color-danger-light)] text-[var(--color-danger)] flex items-center justify-center hover:bg-[var(--color-danger-light)] transition-colors">
+                    <button onClick={() => adjustQty(item.cartKey, -1)} className="w-[calc(22px*var(--fs))] h-[calc(22px*var(--fs))] rounded-full border-[1.5px] border-[var(--color-danger-light)] text-[var(--color-danger-text)] flex items-center justify-center hover:bg-[var(--color-danger-light)] transition-colors">
                       <Minus size={10} className="size-[calc(10px*var(--fs))]" strokeWidth={3} />
                     </button>
                     <span className="text-[length:calc(13px*var(--fs))] font-extrabold min-w-[calc(18px*var(--fs))] text-center tabular-nums">{item.qty}</span>
-                    <button onClick={() => adjustQty(item.cartKey, 1)} className="w-[calc(22px*var(--fs))] h-[calc(22px*var(--fs))] rounded-full border-[1.5px] border-[var(--color-success-light)] text-[var(--color-success)] flex items-center justify-center hover:bg-[var(--color-success-light)] transition-colors">
+                    <button onClick={() => adjustQty(item.cartKey, 1)} className="w-[calc(22px*var(--fs))] h-[calc(22px*var(--fs))] rounded-full border-[1.5px] border-[var(--color-success-light)] text-[var(--color-success-text)] flex items-center justify-center hover:bg-[var(--color-success-light)] transition-colors">
                       <Plus size={10} className="size-[calc(10px*var(--fs))]" strokeWidth={3} />
                     </button>
                   </div>
@@ -301,7 +301,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
               </button>
             ))}
           </div>
-          {diningError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger)] font-bold mb-1">Pilih Makan di Tempat atau Bungkus</p>}
+          {diningError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger-text)] font-bold mb-1">Pilih Makan di Tempat atau Bungkus</p>}
           <input
             value={customerName}
             onChange={e => setCustomerName(e.target.value)}

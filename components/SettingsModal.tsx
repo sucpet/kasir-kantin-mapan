@@ -137,7 +137,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
                 <input type="file" accept="image/*" className="hidden" onChange={handlePick} />
               </label>
               <button onClick={removeQris}
-                className="px-3 py-2 text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-danger-light)] border border-[var(--color-danger-light)] text-[var(--color-danger)] rounded-lg hover:opacity-80 transition-opacity">
+                className="px-3 py-2 text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-danger-light)] border border-[var(--color-danger-light)] text-[var(--color-danger-text)] rounded-lg hover:opacity-80 transition-opacity">
                 Hapus
               </button>
             </div>
@@ -172,7 +172,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
             </div>
             {!mockPrinter && (
               <button onClick={handleDisconnectPrinter}
-                className="px-3 py-2 text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-danger-light)] border border-[var(--color-danger-light)] text-[var(--color-danger)] rounded-lg hover:opacity-80 transition-opacity">
+                className="px-3 py-2 text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-danger-light)] border border-[var(--color-danger-light)] text-[var(--color-danger-text)] rounded-lg hover:opacity-80 transition-opacity">
                 Putus
               </button>
             )}

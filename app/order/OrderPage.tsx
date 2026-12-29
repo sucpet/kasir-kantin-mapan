@@ -36,8 +36,8 @@ const STAGE: Record<CustomerStage, { icon: string; title: string; sub: string; b
   issue: {
     icon: '⚠️', title: 'Pembayaran Belum Diterima', badge: '⚠️ Pembayaran belum diterima',
     sub: 'Cek aplikasi bank/e-wallet kamu, lalu tunjukkan bukti bayar ke kasir.',
-    box: 'bg-[var(--color-danger-light)] border-[var(--color-danger)]', text: 'text-[var(--color-danger)]',
-    pill: 'bg-[var(--color-danger-light)] text-[var(--color-danger)]',
+    box: 'bg-[var(--color-danger-light)] border-[var(--color-danger)]', text: 'text-[var(--color-danger-text)]',
+    pill: 'bg-[var(--color-danger-light)] text-[var(--color-danger-text)]',
   },
   waiting: {
     icon: '⏳', title: 'Menunggu Konfirmasi Kasir', badge: '⏳ Menunggu konfirmasi',
@@ -54,7 +54,7 @@ const STAGE: Record<CustomerStage, { icon: string; title: string; sub: string; b
   ready: {
     icon: '🎉', title: 'Pesanan Siap! Silakan Diambil', badge: '✅ Selesai',
     sub: 'Terima kasih sudah menunggu!',
-    box: 'bg-[var(--color-success-light)] border-[var(--color-success)]', text: 'text-[var(--color-success)]',
+    box: 'bg-[var(--color-success-light)] border-[var(--color-success)]', text: 'text-[var(--color-success-text)]',
     pill: 'bg-[var(--color-success-light)] text-[var(--color-success-text)]',
   },
 }
@@ -66,7 +66,7 @@ function QtyInput({ value, onChange, min = 0 }: { value: number; onChange: (n: n
   return (
     <div className="flex items-center gap-1.5">
       <button type="button" aria-label="Kurangi" onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min}
-        className={`${btn} text-[var(--color-muted)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]`}>
+        className={`${btn} text-[var(--color-muted)] hover:border-[var(--color-danger)] hover:text-[var(--color-danger-text)]`}>
         <Minus size={11} className="size-[calc(11px*var(--fs))]" strokeWidth={3} />
       </button>
       <input type="text" inputMode="numeric" aria-label="Jumlah"
@@ -551,7 +551,7 @@ export default function OrderPage() {
                 className={`w-full px-4 py-3 border-[1.5px] rounded-xl text-[length:calc(15px*var(--fs))] outline-none transition-colors bg-transparent text-[var(--color-text)]
                   ${loginError ? 'border-[var(--color-danger)]' : 'border-[var(--color-border)] focus:border-[var(--color-primary)]'}`}
               />
-              {loginError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger)] mt-1.5 font-semibold">{loginError}</p>}
+              {loginError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger-text)] mt-1.5 font-semibold">{loginError}</p>}
             </div>
             <button
               onClick={handleLogin}
@@ -621,7 +621,7 @@ export default function OrderPage() {
                 {pinInput(pinConfirm, setPinConfirm, handlePin, !!pinError)}
               </div>
             )}
-            {pinError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger)] mb-2 font-semibold">{pinError}</p>}
+            {pinError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger-text)] mb-2 font-semibold">{pinError}</p>}
             <button
               onClick={handlePin}
               disabled={authLoading || pin.length !== 6 || (creating && pinConfirm.length !== 6)}
@@ -694,7 +694,7 @@ export default function OrderPage() {
               {pinLabel('Ulangi PIN')}
               {pinInput(pinConfirm, setPinConfirm, handleRegister, false)}
             </div>
-            {registerError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger)] mb-2 font-semibold">{registerError}</p>}
+            {registerError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger-text)] mb-2 font-semibold">{registerError}</p>}
             <button
               onClick={handleRegister}
               disabled={authLoading}
@@ -880,7 +880,7 @@ export default function OrderPage() {
           </span>
           <button
             onClick={() => cart.length === 0 ? logout() : setAsk({ title: 'Keluar?', message: 'Keranjang akan dikosongkan.', label: 'Ya, Keluar', run: logout })}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface2)] text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-muted)] hover:text-[var(--color-danger)] hover:border-[var(--color-danger)] transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface2)] text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-muted)] hover:text-[var(--color-danger-text)] hover:border-[var(--color-danger)] transition-colors"
           >
             <LogOut size={14} className="size-[calc(14px*var(--fs))]" />
             Keluar
@@ -1034,7 +1034,7 @@ export default function OrderPage() {
                         </span>
                         <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] mt-1">{fmtDateTime(o.created_at)}</div>
                         {st === 'issue' && (
-                          <div className="text-[length:calc(11px*var(--fs))] font-semibold text-[var(--color-danger)] mt-1">{STAGE.issue.sub}</div>
+                          <div className="text-[length:calc(11px*var(--fs))] font-semibold text-[var(--color-danger-text)] mt-1">{STAGE.issue.sub}</div>
                         )}
                       </div>
                       <div className="text-[length:calc(15px*var(--fs))] font-extrabold tabular-nums text-[var(--color-primary)]">{rp(o.total)}</div>
@@ -1131,7 +1131,7 @@ export default function OrderPage() {
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-[length:calc(16px*var(--fs))] font-extrabold text-[var(--color-text)]">🛒 Pesanan Kamu</h2>
               <button onClick={() => setAsk({ title: 'Kosongkan keranjang?', message: 'Semua item di keranjang akan dihapus.', label: 'Ya, Kosongkan', run: () => { setCart([]); setShowCart(false) } })}
-                className="text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-danger)]">
+                className="text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-danger-text)]">
                 Kosongkan
               </button>
             </div>
@@ -1154,7 +1154,7 @@ export default function OrderPage() {
                       </button>
                     )}
                     <button onClick={() => setQty(i.cartKey, 0)} aria-label="Hapus item"
-                      className="px-2.5 py-1.5 rounded-lg border-[1.5px] border-[var(--color-danger)] text-[var(--color-danger)] text-[length:calc(12px*var(--fs))] font-bold">
+                      className="px-2.5 py-1.5 rounded-lg border-[1.5px] border-[var(--color-danger)] text-[var(--color-danger-text)] text-[length:calc(12px*var(--fs))] font-bold">
                       🗑
                     </button>
                   </div>
@@ -1236,7 +1236,7 @@ export default function OrderPage() {
                   </button>
                 ))}
               </div>
-              {diningError && <p className="text-[length:calc(11px*var(--fs))] text-[var(--color-danger)] mt-1 font-semibold">Pilih jenis pesanan</p>}
+              {diningError && <p className="text-[length:calc(11px*var(--fs))] text-[var(--color-danger-text)] mt-1 font-semibold">Pilih jenis pesanan</p>}
             </div>
 
             <div className="mb-4">
@@ -1251,7 +1251,7 @@ export default function OrderPage() {
             </div>
 
             {submitError && (
-              <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger)] font-semibold mb-2 text-center">{submitError}</p>
+              <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger-text)] font-semibold mb-2 text-center">{submitError}</p>
             )}
             <button onClick={submitOrder} disabled={loading}
               className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(14px*var(--fs))] font-bold mb-2 disabled:opacity-50">

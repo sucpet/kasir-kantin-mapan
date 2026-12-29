@@ -196,15 +196,15 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
         <div className="px-4 py-2 flex flex-wrap gap-2 text-[length:calc(13px*var(--fs))] font-bold">
           {isMandiri && !paid ? (
             order.payment_issue_at
-              ? <span className="text-[var(--color-danger)]">⚠️ Pembayaran belum diterima</span>
+              ? <span className="text-[var(--color-danger-text)]">⚠️ Pembayaran belum diterima</span>
               : <span className="text-[var(--color-accent)]">⏳ Cek pembayaran QRIS {rp(qrisAmount(order))}</span>
           ) : (
             <>
-              <span className={served ? 'text-[var(--color-success)]' : 'text-[var(--color-info-text)]'}>
+              <span className={served ? 'text-[var(--color-success-text)]' : 'text-[var(--color-info-text)]'}>
                 {served ? '✅ Sudah disajikan' : '🍳 Sedang disiapkan'}
               </span>
               <span className="text-[var(--color-muted)]">·</span>
-              <span className={paid ? 'text-[var(--color-success)]' : 'text-[var(--color-danger)]'}>
+              <span className={paid ? 'text-[var(--color-success-text)]' : 'text-[var(--color-danger-text)]'}>
                 {paid ? `💚 Lunas${order.payment_method ? ` (${order.payment_method})` : ''}` : `Belum bayar ${rp(order.total)}`}
               </span>
             </>

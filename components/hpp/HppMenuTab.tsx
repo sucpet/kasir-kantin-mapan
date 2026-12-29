@@ -87,7 +87,7 @@ export default function HppMenuTab(data: HppData) {
                 <div className="text-[length:calc(13px*var(--fs))] font-bold truncate">{r.menu.name}</div>
                 <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] truncate">
                   {r.lines.length === 0
-                    ? <span className="text-[var(--color-danger)] font-semibold">⚠ Belum ada bahan baku</span>
+                    ? <span className="text-[var(--color-danger-text)] font-semibold">⚠ Belum ada bahan baku</span>
                     : [
                         ...r.lines.map(l => { const ing = ingById.get(l.ingredient_id); return ing ? `${ing.name} ${fmtQty(lineQty(l, params))} ${ing.unit}` : '?' }),
                         ...(r.sugar > 0 ? [`Gula ${fmtQty(params.sugar_g)} gr`] : []),

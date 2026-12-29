@@ -71,7 +71,7 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <div className="bg-[var(--color-danger-light)] text-[var(--color-danger)] text-[length:calc(12px*var(--fs))] font-semibold px-3.5 py-2.5 rounded-lg">
+              <div className="bg-[var(--color-danger-light)] text-[var(--color-danger-text)] text-[length:calc(12px*var(--fs))] font-semibold px-3.5 py-2.5 rounded-lg">
                 ⚠️ {error}
               </div>
             )}

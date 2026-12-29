@@ -120,7 +120,7 @@ export default function HppBelanjaTab({ ingredients, ingById, params, patchIngre
             <div key={l.key} className="border-t border-[var(--color-border)] mt-2 pt-2">
               <div className="flex items-center gap-2">
                 <span className="flex-1 min-w-0 truncate text-[length:calc(13px*var(--fs))] font-bold">{l.name}</span>
-                <button onClick={() => update({ lines: s.lines.filter(x => x.key !== l.key) })} className="text-[var(--color-danger)] opacity-60 hover:opacity-100">✕</button>
+                <button onClick={() => update({ lines: s.lines.filter(x => x.key !== l.key) })} className="text-[var(--color-danger-text)] opacity-60 hover:opacity-100">✕</button>
               </div>
               <div className="flex items-center gap-1.5 mt-1">
                 <input inputMode="numeric" value={l.price} onChange={e => setLine(l.key, { price: num(e.target.value) ?? 0 })} className={`${inputCls} !w-28 !py-1`} />
@@ -175,7 +175,7 @@ export default function HppBelanjaTab({ ingredients, ingById, params, patchIngre
       )}
 
       {sim.lines.length > 0 && (
-        <button onClick={() => update({ lines: [] })} className="w-full mt-3 py-2 text-[length:calc(12px*var(--fs))] font-semibold text-[var(--color-danger)]">Kosongkan daftar</button>
+        <button onClick={() => update({ lines: [] })} className="w-full mt-3 py-2 text-[length:calc(12px*var(--fs))] font-semibold text-[var(--color-danger-text)]">Kosongkan daftar</button>
       )}
     </div>
   )

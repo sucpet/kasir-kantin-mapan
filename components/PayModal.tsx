@@ -58,7 +58,7 @@ export default function PayModal({ order, onClose, onPaid, onToast }: Props) {
       <div className="grid grid-cols-3 gap-2 mb-3">
         {PECAHAN.map(n => (
           <button key={n} onClick={() => setCash(c => c + n)}
-            className="py-3 rounded-xl border-[1.5px] border-[var(--color-success)] text-[var(--color-success)] bg-[var(--color-success-light)] text-[length:calc(15px*var(--fs))] font-extrabold tabular-nums active:scale-95 transition-transform">
+            className="py-3 rounded-xl border-[1.5px] border-[var(--color-success)] text-[var(--color-success-text)] bg-[var(--color-success-light)] text-[length:calc(15px*var(--fs))] font-extrabold tabular-nums active:scale-95 transition-transform">
             +{n.toLocaleString('id-ID')}
           </button>
         ))}
@@ -72,13 +72,13 @@ export default function PayModal({ order, onClose, onPaid, onToast }: Props) {
           placeholder="0"
           className="flex-1 min-w-0 px-4 py-3 border-[1.5px] border-[var(--color-border)] rounded-xl text-[length:calc(20px*var(--fs))] font-extrabold tabular-nums text-right outline-none bg-transparent text-[var(--color-text)] focus:border-[var(--color-primary)]" />
         <button onClick={() => setCash(0)} disabled={cash === 0}
-          className="flex-shrink-0 px-3 rounded-xl border-[1.5px] border-[var(--color-danger)] text-[var(--color-danger)] bg-[var(--color-danger-light)] text-[length:calc(14px*var(--fs))] font-extrabold leading-tight disabled:opacity-40">
+          className="flex-shrink-0 px-3 rounded-xl border-[1.5px] border-[var(--color-danger)] text-[var(--color-danger-text)] bg-[var(--color-danger-light)] text-[length:calc(14px*var(--fs))] font-extrabold leading-tight disabled:opacity-40">
           ✕ Hapus<br />Nominal
         </button>
       </div>
 
       {cash > 0 && (
-        <div className={`flex justify-between items-center rounded-xl px-4 py-3 mb-3 ${change >= 0 ? 'bg-[var(--color-success-light)] text-[var(--color-success)]' : 'bg-[var(--color-danger-light)] text-[var(--color-danger)]'}`}>
+        <div className={`flex justify-between items-center rounded-xl px-4 py-3 mb-3 ${change >= 0 ? 'bg-[var(--color-success-light)] text-[var(--color-success-text)]' : 'bg-[var(--color-danger-light)] text-[var(--color-danger-text)]'}`}>
           <span className="text-[length:calc(15px*var(--fs))] font-bold">{change >= 0 ? 'Kembalian' : 'Uang kurang'}</span>
           <span className="text-[length:calc(26px*var(--fs))] font-extrabold tabular-nums">{rp(Math.abs(change))}</span>
         </div>
