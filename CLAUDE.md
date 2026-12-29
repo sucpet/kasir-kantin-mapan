@@ -52,7 +52,7 @@ Behind the Kelola PIN, `components/KelolaPanel.tsx` shows a home screen of big t
 
 Orders from customers carry `source: 'customer'`; kasir-created orders carry `source: 'kasir'`.
 
-Customer (`/order`) orders paid by QRIS stay hidden from the kasir (`orders.customer_paid_at` null, `isUnclaimed()` / `UNCLAIMED_EXCLUDE` in `lib/utils.ts`) until the customer taps "Sudah Bayar" (`customer_mark_paid` RPC); before that they may cancel (`customer_cancel_order`). On arrival `App.tsx` plays a chime, shows a system notification (`lib/notify.ts`) and auto-prints "SUDAH BAYAR (QRIS)"; the kasir then checks the QRIS app and taps Konfirmasi Pesanan. Migration 016.
+Customer (`/order`) orders paid by QRIS stay hidden from the kasir (`orders.customer_paid_at` null, `isUnclaimed()` / `UNCLAIMED_EXCLUDE` in `lib/utils.ts`) until the customer taps "Sudah Bayar" (`customer_mark_paid` RPC); before that they may cancel (`customer_cancel_order`). On arrival `App.tsx` plays a chime and shows a system notification (`lib/notify.ts`); the kasir checks the QRIS app and taps Konfirmasi Pesanan, which auto-prints the receipt (for the kitchen, no prompt). Migration 016.
 
 ### Real-time
 

@@ -9,8 +9,7 @@ import { supabase } from '@/lib/supabase'
 import KelolaPanel from './KelolaPanel'
 import { Order } from '@/lib/types'
 import { rp, UNCLAIMED_EXCLUDE } from '@/lib/utils'
-import { autoReconnect, onPrinterChange, onQueuedPrinted, printLines, printResultMessage } from '@/lib/printer'
-import { receiptLines } from '@/lib/receipt'
+import { autoReconnect, onPrinterChange, onQueuedPrinted } from '@/lib/printer'
 import { primeAlerts, playOrderChime, showOrderNotification } from '@/lib/notify'
 
 type Tab = 'kasir' | 'pesanan'
@@ -98,9 +97,6 @@ export default function App() {
         if (!data) return
         setNewOrderAlert(data)
         showOrderNotification(`🛎️ Pesanan baru #${data.queue_no ?? ''}`, `${data.customer_name} · ${rp(data.total)}${data.customer_paid_at && data.payment_method === 'QRIS' ? ' · sudah bayar QRIS, cek dana' : ''}`)
-        printLines(receiptLines(data))
-          .then(via => toastRef.current(printResultMessage(via, `Pesanan #${data.queue_no}`)))
-          .catch(() => toastRef.current('Gagal print ke printer Bluetooth'))
       }, 800)
     }
     const sub = supabase
@@ -202,7 +198,7 @@ export default function App() {
               <p className="text-[length:calc(13px*var(--fs))] text-[var(--color-primary)] font-bold mt-0.5">{newOrderAlert.customer_name}</p>
               {newOrderAlert.customer_paid_at && newOrderAlert.payment_method === 'QRIS' && (
                 <p className="mt-2 rounded-lg bg-[var(--color-info-light)] border border-[var(--color-info)] px-3 py-2 text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-info-text)]">
-                  Pelanggan sudah bayar QRIS. Cek dana masuk, lalu tekan Konfirmasi Pesanan di Antrian.
+                  Pelanggan sudah bayar QRIS. Cek dana masuk, lalu tekan Konfirmasi Pesanan di Antrian — struk tercetak setelah dikonfirmasi.
                 </p>
               )}
             </div>
