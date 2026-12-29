@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { HppParams, Ingredient, Serve, DEFAULT_PARAMS, OVERHEAD_LABEL, unitCost, sugarCost, overheadItems, overheadCost, menuRow } from '@/lib/hpp'
 import type { HppData } from './HppPanel'
 import IngredientEditor from './IngredientEditor'
+import PriceUpdater from './PriceUpdater'
 import { inputCls, primaryBtn, secondaryBtn, rpr, pct, marginTone, num, fmtQty } from './ui'
 
 type NumKey = 'coffee_g' | 'sugar_g' | 'cold_markup' | 'tier1_below' | 'tier2_upto' | 'app_fee'
@@ -22,6 +23,7 @@ export default function HppStandarTab(data: HppData) {
   const [form, setForm] = useState<Form>(toForm(params))
   const [saving, setSaving] = useState(false)
   const [editing, setEditing] = useState<Ingredient | null>(null)
+  const [pricing, setPricing] = useState<Ingredient | null>(null)
 
   const keys: (keyof Form)[] = ['coffee_g', 'sugar_g', 'cold_markup', 'tier1_below', 'tier2_upto', 'app_fee', 't1', 't2', 't3']
   const invalid = keys.some(k => num(form[k]) === null)
@@ -52,7 +54,7 @@ export default function HppStandarTab(data: HppData) {
     </div>
   )
   const card = 'bg-white border border-[var(--color-border)] rounded-xl p-3'
-  const title = 'text-[length:calc(13px*var(--fs))] font-extrabold mb-2'
+  const title = 'text-[length:calc(16px*var(--fs))] font-extrabold mb-2'
   const components = ingredients.filter(i => i.overhead)
 
   return (
@@ -102,16 +104,24 @@ export default function HppStandarTab(data: HppData) {
       </div>
 
       <div className={card}>
-        <div className={title}>B. Komponen packaging & operasional penyajian</div>
-        {components.length === 0 && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)]">Belum ada. Tandai “Peruntukan overhead” di detail bahan baku (gelas, air, es, sedotan).</p>}
+        <div className={title}>B. Gelas, air, es & sedotan</div>
+        <p className="text-[length:calc(13px*var(--fs))] text-[var(--color-muted)] mb-2.5">
+          Barang ini otomatis dihitung 1 per gelas. Tekan <b className="text-[var(--color-text)]">Ubah harga</b> kalau harganya berubah.
+        </p>
+        {components.length === 0 && <p className="text-[length:calc(13px*var(--fs))] text-[var(--color-muted)]">Belum ada. Di Harga Bahan, buka detail bahan (gelas, air, es, sedotan) lalu pilih “Dipakai tiap gelas? → Ya”.</p>}
         {components.map(i => (
-          <button key={i.id} onClick={() => setEditing(i)}
-            className="w-full flex items-center gap-2 py-1.5 border-b border-[var(--color-border)] last:border-0 text-left text-[length:calc(12px*var(--fs))] tabular-nums hover:text-[var(--color-primary)]">
-            <span className="flex-1 min-w-0 truncate font-semibold">{i.name}</span>
-            <span className="text-[var(--color-muted)] hidden sm:inline">{rpr(i.pack_price)} / {fmtQty(i.pack_qty)} {i.unit}</span>
-            <span className="w-[calc(88px*var(--fs))] text-right">{rp2(unitCost(i))}</span>
-            <span className="w-[calc(96px*var(--fs))] text-right text-[var(--color-muted)]">{OVERHEAD_LABEL[i.overhead!]}</span>
-          </button>
+          <div key={i.id} className="flex items-center gap-3 mb-2 px-3 py-2.5 rounded-xl bg-[var(--color-surface2)] border border-[var(--color-border)]">
+            <div className="flex-1 min-w-0">
+              <div className="text-[length:calc(15px*var(--fs))] font-bold">{i.name}</div>
+              <div className="text-[length:calc(13px*var(--fs))] text-[var(--color-muted)] tabular-nums">
+                {rpr(i.pack_price)} isi {fmtQty(i.pack_qty)} {i.unit} · <b className="text-[var(--color-text)]">{rp2(unitCost(i))}</b> per gelas · {OVERHEAD_LABEL[i.overhead!].toLowerCase()}
+              </div>
+            </div>
+            <button onClick={() => setPricing(i)}
+              className="flex-shrink-0 px-4 py-2.5 rounded-xl border-[1.5px] border-[var(--color-primary)] text-[var(--color-primary)] text-[length:calc(14px*var(--fs))] font-bold whitespace-nowrap">
+              ✏️ Ubah harga
+            </button>
+          </div>
         ))}
       </div>
 
@@ -147,6 +157,7 @@ export default function HppStandarTab(data: HppData) {
         <button onClick={() => setForm(toForm({ ...DEFAULT_PARAMS, sugar_id: form.sugar_id || null }))} className={secondaryBtn}>Isi nilai standar</button>
       </div>
 
+      {pricing && <PriceUpdater {...data} ingredient={pricing} onClose={() => setPricing(null)} onMore={() => { setEditing(pricing); setPricing(null) }} />}
       {editing && <IngredientEditor {...data} ingredient={editing} onClose={() => setEditing(null)} />}
     </div>
   )
