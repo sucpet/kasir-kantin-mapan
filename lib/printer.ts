@@ -247,7 +247,8 @@ export function toEscPos(lines: ReceiptLine[], logo: number[] | null = null): Ui
   if (logo) bytes.push(...ALIGN(1), ...logo, 0x0A, ...ALIGN(0))
   for (const ln of lines) {
     if (ln.t === 'big') {
-      bytes.push(...ALIGN(1), ...SIZE(0x11), ...BOLD_ON, ...ascii(ln.s), 0x0A, ...SIZE(0), ...BOLD_OFF, ...ALIGN(0))
+      // ESC J 20: maju 20 titik (±2,5 mm) agar nomor tidak mepet ke baris Tanggal
+      bytes.push(...ALIGN(1), ...SIZE(0x11), ...BOLD_ON, ...ascii(ln.s), 0x0A, ...SIZE(0), ...BOLD_OFF, ...ALIGN(0), 0x1B, 0x4A, 20)
       continue
     }
     const bold = 'bold' in ln && !!ln.bold
