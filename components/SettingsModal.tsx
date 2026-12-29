@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import Modal from '@/components/Modal'
-import { isConnected, getDeviceName, connectPrinter, disconnectPrinter, onDisconnect, isMockMode } from '@/lib/printer'
+import { isConnected, getDeviceName, connectPrinter, disconnectPrinter, onPrinterChange, isMockMode, savedPrinterName, canAutoReconnect } from '@/lib/printer'
 import { getLogoUrl, setLogoUrl } from '@/lib/receiptLogo'
 
 interface Props {
@@ -22,6 +22,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
   const [resetting, setResetting] = useState(false)
   const [logoUrl, setLogo] = useState<string | null>(null)
   const [logoBusy, setLogoBusy] = useState(false)
+  const [savedName, setSavedName] = useState<string | null>(null)
 
   useEffect(() => {
     supabase
@@ -35,7 +36,11 @@ export default function SettingsModal({ onClose, onToast }: Props) {
     const mock = isMockMode()
     setMockPrinter(mock)
     if (isConnected()) setPrinterName(getDeviceName())
-    onDisconnect(() => { if (!isMockMode()) setPrinterName(null) })
+    setSavedName(savedPrinterName())
+    return onPrinterChange(name => {
+      if (!isMockMode()) setPrinterName(name)
+      setSavedName(savedPrinterName())
+    })
   }, [])
 
   function toggleMockPrinter() {
@@ -51,7 +56,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
     try {
       const name = await connectPrinter()
       setPrinterName(name)
-      onToast(`Printer "${name}" terhubung 🖨️`)
+      onToast(`Printer "${name}" terhubung 🖨️ — akan disambung otomatis`)
     } catch (e) {
       onToast(e instanceof Error ? e.message : 'Gagal menghubungkan printer')
     } finally {
@@ -62,7 +67,8 @@ export default function SettingsModal({ onClose, onToast }: Props) {
   function handleDisconnectPrinter() {
     disconnectPrinter()
     setPrinterName(null)
-    onToast('Printer diputus')
+    setSavedName(null)
+    onToast('Printer diputus & dilupakan')
   }
 
   function toggleAutoPrint() {
@@ -225,6 +231,28 @@ export default function SettingsModal({ onClose, onToast }: Props) {
                 Putus
               </button>
             )}
+          </div>
+        ) : savedName ? (
+          <div className="mb-3">
+            <div className="rounded-lg px-3 py-2 border bg-[var(--color-accent-light)] border-[var(--color-accent)] mb-2">
+              <div className="text-[length:calc(11px*var(--fs))] font-bold text-[var(--color-accent-text)]">⏳ Menyambung ulang otomatis…</div>
+              <div className="text-[length:calc(12px*var(--fs))] font-semibold text-[var(--color-text)] truncate">{savedName}</div>
+              <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] mt-0.5">
+                {canAutoReconnect()
+                  ? 'Pastikan printer menyala dan dekat; aplikasi terus mencoba.'
+                  : 'Browser ini belum bisa menyambung otomatis setelah halaman dimuat ulang. Tekan tombol di bawah, atau nyalakan fitur di chrome://flags (lihat petunjuk).'}
+              </div>
+            </div>
+            <div className="flex gap-2">
+              <button onClick={handleConnectPrinter} disabled={printerConnecting}
+                className="flex-1 py-2.5 rounded-lg text-[length:calc(12px*var(--fs))] font-bold border-[1.5px] border-[var(--color-primary)] text-[var(--color-primary)] disabled:opacity-50">
+                {printerConnecting ? 'Mencari printer...' : '🔍 Hubungkan sekarang'}
+              </button>
+              <button onClick={handleDisconnectPrinter}
+                className="px-3 py-2.5 text-[length:calc(12px*var(--fs))] font-bold border border-[var(--color-border)] text-[var(--color-muted)] rounded-lg">
+                Lupakan
+              </button>
+            </div>
           </div>
         ) : (
           <button onClick={handleConnectPrinter} disabled={printerConnecting}

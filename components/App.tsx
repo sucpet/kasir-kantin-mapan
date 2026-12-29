@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Settings } from 'lucide-react'
 import KasirTab from './tabs/KasirTab'
@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase'
 import KelolaPanel from './KelolaPanel'
 import { Order } from '@/lib/types'
 import { rp } from '@/lib/utils'
+import { autoReconnect, onPrinterChange } from '@/lib/printer'
 
 type Tab = 'kasir' | 'pesanan'
 
@@ -32,6 +33,21 @@ export default function App() {
     supabase.auth.getUser().then(({ data }) => {
       if (data.user) setUserEmail(data.user.email ?? '')
     })
+  }, [])
+
+  // Printer Bluetooth: sambung otomatis printer tersimpan, beri tahu saat putus / tersambung lagi.
+  // toast lewat ref: fungsi toast berubah tiap render, efek ini cukup jalan sekali.
+  const toastRef = useRef(toast)
+  useEffect(() => { toastRef.current = toast })
+  useEffect(() => {
+    let wasConnected = false
+    const off = onPrinterChange(name => {
+      if (name && wasConnected === false && localStorage.getItem('printer_device')) toastRef.current(`🖨️ Printer ${name} tersambung`)
+      if (!name && wasConnected && localStorage.getItem('printer_device')) toastRef.current('Printer terputus — menyambung ulang otomatis…')
+      wasConnected = !!name
+    })
+    autoReconnect()
+    return off
   }, [])
 
   async function handleLogout() {

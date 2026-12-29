@@ -6,7 +6,19 @@ import { getLogoUrl } from './receiptLogo'
 
 let _device: BluetoothDevice | null = null
 let _char: BluetoothRemoteGATTCharacteristic | null = null
-let _disconnectCb: (() => void) | null = null
+let _manualOff = false                       // user menekan "Putus": jangan sambung ulang
+let _retryTimer: ReturnType<typeof setTimeout> | null = null
+let _retryCount = 0
+const _bound = new WeakSet<BluetoothDevice>()
+const _listeners = new Set<(name: string | null) => void>()
+
+// Printer terakhir disimpan agar bisa disambung ulang otomatis (setelah putus / refresh)
+const SAVED_KEY = 'printer_device'
+type Saved = { id: string; name: string | null }
+
+function savedPrinter(): Saved | null {
+  try { return JSON.parse(localStorage.getItem(SAVED_KEY) ?? 'null') } catch { return null }
+}
 
 // UUID service/characteristic untuk printer BLE yang umum
 // Dicoba satu per satu sampai ada yang cocok
@@ -35,21 +47,22 @@ export function getDeviceName(): string | null {
   return _device?.name ?? null
 }
 
-export function onDisconnect(cb: () => void) {
-  _disconnectCb = cb
+export function savedPrinterName(): string | null {
+  return typeof localStorage === 'undefined' ? null : savedPrinter()?.name ?? null
 }
 
-export async function connectPrinter(): Promise<string> {
-  if (typeof navigator === 'undefined' || !('bluetooth' in navigator)) {
-    throw new Error('Browser ini tidak bisa Bluetooth. Buka di Google Chrome (Android, Mac, atau Windows).')
-  }
+// Dipanggil setiap status berubah: nama printer saat tersambung, null saat terputus
+export function onPrinterChange(cb: (name: string | null) => void): () => void {
+  _listeners.add(cb)
+  return () => { _listeners.delete(cb) }
+}
+const notify = (name: string | null) => _listeners.forEach(cb => cb(name))
 
-  const device = await (navigator as Navigator & { bluetooth: { requestDevice: (o: object) => Promise<BluetoothDevice> } })
-    .bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: BLE_CONFIGS.map(c => c.service),
-    })
+type BluetoothWithDevices = { requestDevice: (o: object) => Promise<BluetoothDevice>; getDevices?: () => Promise<BluetoothDevice[]> }
+const bt = () => (navigator as Navigator & { bluetooth?: BluetoothWithDevices }).bluetooth
 
+// Sambungkan GATT & cari characteristic tulis; tidak butuh tekan tombol, jadi bisa dipakai sambung ulang
+async function attach(device: BluetoothDevice): Promise<string> {
   let server: BluetoothRemoteGATTServer
   try {
     server = await device.gatt!.connect()
@@ -71,7 +84,6 @@ export async function connectPrinter(): Promise<string> {
       // coba config berikutnya
     }
   }
-
   if (!found) {
     device.gatt?.disconnect()
     throw new Error('Printer tidak dikenali. Pastikan printer BLE Anda sudah dinyalakan dan dekat.')
@@ -79,20 +91,71 @@ export async function connectPrinter(): Promise<string> {
 
   _device = device
   _char = found
+  _retryCount = 0
+  if (!_bound.has(device)) {
+    _bound.add(device)
+    device.addEventListener('gattserverdisconnected', () => {
+      _char = null
+      notify(null)
+      if (!_manualOff && _device === device) scheduleReconnect()
+    })
+  }
+  const name = device.name ?? 'Printer BLE'
+  localStorage.setItem(SAVED_KEY, JSON.stringify({ id: device.id, name: device.name ?? null } satisfies Saved))
+  notify(name)
+  return name
+}
 
-  device.addEventListener('gattserverdisconnected', () => {
-    _device = null
-    _char = null
-    _disconnectCb?.()
-  })
+// Coba lagi terus selama halaman terbuka: 1s, 2s, 5s, lalu tiap 10s
+function scheduleReconnect() {
+  if (_retryTimer || !_device) return
+  const delay = [1000, 2000, 5000][_retryCount] ?? 10000
+  _retryCount++
+  _retryTimer = setTimeout(async () => {
+    _retryTimer = null
+    if (_manualOff || !_device || isConnected()) return
+    try { await attach(_device) } catch { scheduleReconnect() }
+  }, delay)
+}
 
-  return device.name ?? 'Printer BLE'
+// Browser bisa menyambung ulang setelah refresh tanpa jendela pilih perangkat?
+export function canAutoReconnect(): boolean {
+  return typeof navigator !== 'undefined' && !!bt()?.getDevices
+}
+
+export async function connectPrinter(): Promise<string> {
+  const b = typeof navigator === 'undefined' ? undefined : bt()
+  if (!b) throw new Error('Browser ini tidak bisa Bluetooth. Buka di Google Chrome (Android, Mac, atau Windows).')
+  const device = await b.requestDevice({ acceptAllDevices: true, optionalServices: BLE_CONFIGS.map(c => c.service) })
+  _manualOff = false
+  return attach(device)
+}
+
+// Saat aplikasi dibuka: sambungkan lagi printer tersimpan tanpa jendela pilih perangkat.
+// Butuh navigator.bluetooth.getDevices() (Chrome menyediakannya bila izin perangkat diingat).
+export async function autoReconnect(): Promise<'connected' | 'unsupported' | 'none' | 'retrying'> {
+  if (typeof navigator === 'undefined' || isMockMode() || isConnected()) return 'none'
+  const saved = savedPrinter()
+  if (!saved) return 'none'
+  const b = bt()
+  if (!b?.getDevices) return 'unsupported'
+  const devices = await b.getDevices().catch(() => [] as BluetoothDevice[])
+  const device = devices.find(d => d.id === saved.id) ?? devices.find(d => saved.name && d.name === saved.name)
+  if (!device) return 'unsupported'
+  _device = device
+  _manualOff = false
+  try { await attach(device); return 'connected' } catch { scheduleReconnect(); return 'retrying' }
 }
 
 export function disconnectPrinter() {
-  _device?.gatt?.disconnect()
+  _manualOff = true
+  if (_retryTimer) { clearTimeout(_retryTimer); _retryTimer = null }
+  const d = _device
   _device = null
   _char = null
+  d?.gatt?.disconnect()
+  localStorage.removeItem(SAVED_KEY)
+  notify(null)
 }
 
 // Kirim data ke printer dalam chunk (BLE MTU ~100 bytes per write)
