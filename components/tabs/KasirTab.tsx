@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, CartItem, Order } from '@/lib/types'
-import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine, sortCategories } from '@/lib/utils'
+import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine, sortCategories, pickCount, setPickCount, MAX_PICK } from '@/lib/utils'
 import { printLines } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import Modal from '@/components/Modal'
@@ -337,19 +337,32 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
                 {group.name} <span className="normal-case tracking-normal font-semibold">({groupHint(group)})</span>
               </label>
               <div className="flex flex-wrap gap-2">
-                {group.choices.map(choice => (
-                  <button
-                    key={choice}
-                    onClick={() => setPendingOpts(prev => togglePick(prev, group, choice))}
-                    className={`px-3.5 py-2 rounded-lg text-[length:calc(13px*var(--fs))] font-semibold border-[1.5px] transition-all
-                      ${pendingOpts[group.name]?.includes(choice)
-                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]'
-                        : 'bg-white border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)]'
-                      }`}
-                  >
-                    {choice}{group.prices?.[choice] ? ` +${group.prices[choice].toLocaleString('id-ID')}` : ''}
-                  </button>
-                ))}
+                {group.choices.map(choice => {
+                  const n = pickCount(pendingOpts, group, choice)
+                  const extra = group.prices?.[choice] ? ` +${group.prices[choice].toLocaleString('id-ID')}` : ''
+                  const stepBtn = 'w-10 h-10 flex items-center justify-center text-[length:calc(18px*var(--fs))] font-extrabold disabled:opacity-30'
+                  // grup "boleh lebih dari 1": pilihan terpilih bisa diatur jumlahnya (cth: + Tahu x2)
+                  if (group.multi && n > 0) return (
+                    <div key={choice} className="flex items-center rounded-lg border-[1.5px] border-[var(--color-primary)] bg-[var(--color-primary)] text-[var(--color-on-primary)] overflow-hidden">
+                      <button onClick={() => setPendingOpts(prev => setPickCount(prev, group, choice, n - 1))} className={stepBtn} aria-label={`Kurangi ${choice}`}>−</button>
+                      <span className="px-1 text-[length:calc(13px*var(--fs))] font-bold whitespace-nowrap">{choice}{extra} <b>×{n}</b></span>
+                      <button onClick={() => setPendingOpts(prev => setPickCount(prev, group, choice, n + 1))} disabled={n >= MAX_PICK} className={stepBtn} aria-label={`Tambah ${choice}`}>+</button>
+                    </div>
+                  )
+                  return (
+                    <button
+                      key={choice}
+                      onClick={() => setPendingOpts(prev => togglePick(prev, group, choice))}
+                      className={`px-3.5 py-2 rounded-lg text-[length:calc(13px*var(--fs))] font-semibold border-[1.5px] transition-all
+                        ${n > 0
+                          ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]'
+                          : 'bg-white border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)]'
+                        }`}
+                    >
+                      {choice}{extra}
+                    </button>
+                  )
+                })}
               </div>
             </div>
           ))}

@@ -79,7 +79,22 @@ export const isOptional = (g: OptGroup) => g.optional ?? !!g.multi
 export function groupHint(g: OptGroup): string {
   return `${isOptional(g) ? 'Opsional' : 'Wajib'} · ${g.multi ? 'boleh lebih dari 1' : isOptional(g) ? 'maks 1' : 'pilih 1'}`
 }
+// Pilihan per grup. Grup "boleh lebih dari 1" boleh berisi pilihan yang sama berulang = jumlahnya
+// (cth: ['+ Tahu', '+ Tahu'] = tambah tahu 2). Server menjumlahkan harga tiap entri opts.
 export type Picked = Record<string, string[]>
+export const MAX_PICK = 20
+
+export function pickCount(picked: Picked, g: OptGroup, choice: string): number {
+  return (picked[g.name] ?? []).filter(c => c === choice).length
+}
+
+// Atur jumlah satu pilihan di grup multi (0 = batal)
+export function setPickCount(picked: Picked, g: OptGroup, choice: string, n: number): Picked {
+  if (!g.multi) return n > 0 ? togglePick(picked, g, choice) : { ...picked, [g.name]: (picked[g.name] ?? []).filter(c => c !== choice) }
+  const others = (picked[g.name] ?? []).filter(c => c !== choice)
+  const count = Math.max(0, Math.min(MAX_PICK, Math.floor(n)))
+  return { ...picked, [g.name]: [...others, ...Array(count).fill(choice)] }
+}
 
 export function togglePick(picked: Picked, g: OptGroup, choice: string): Picked {
   const cur = picked[g.name] ?? []
@@ -93,14 +108,16 @@ export function pickedComplete(groups: OptGroup[], picked: Picked): boolean {
   return groups.every(g => isOptional(g) || (picked[g.name]?.length ?? 0) > 0)
 }
 
-// Item keranjang dari pilihan: label "Nasi Goreng (Pedas, + Telur)" dan harga + tambahan.
+// Item keranjang dari pilihan: label "Ayam (Pedas, + Tahu x2)" dan harga + tambahan × jumlah.
 export function pickedLine(base: { name: string; price: number }, groups: OptGroup[], picked: Picked) {
-  const chosen = groups.flatMap(g => g.choices.filter(c => picked[g.name]?.includes(c)).map(c => ({ g: g.name, c, p: g.prices?.[c] ?? 0 })))
-  const label = chosen.map(x => x.c).join(', ')
+  const chosen = groups.flatMap(g => g.choices
+    .map(c => ({ g: g.name, c, n: pickCount(picked, g, c), p: g.prices?.[c] ?? 0 }))
+    .filter(x => x.n > 0))
+  const label = chosen.map(x => x.n > 1 ? `${x.c} x${x.n}` : x.c).join(', ')
   return {
     name: label ? `${base.name} (${label})` : base.name,
-    price: base.price + chosen.reduce((s, x) => s + x.p, 0),
-    opts: chosen.map(({ g, c }) => ({ g, c })),
+    price: base.price + chosen.reduce((s, x) => s + x.p * x.n, 0),
+    opts: chosen.flatMap(({ g, c, n }) => Array.from({ length: n }, () => ({ g, c }))),
     key: label,
   }
 }
