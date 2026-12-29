@@ -8,8 +8,10 @@ import { useToast } from './Toast'
 import { supabase } from '@/lib/supabase'
 import KelolaPanel from './KelolaPanel'
 import { Order } from '@/lib/types'
-import { rp } from '@/lib/utils'
-import { autoReconnect, onPrinterChange, onQueuedPrinted } from '@/lib/printer'
+import { rp, UNCLAIMED_EXCLUDE } from '@/lib/utils'
+import { autoReconnect, onPrinterChange, onQueuedPrinted, printLines, printResultMessage } from '@/lib/printer'
+import { receiptLines } from '@/lib/receipt'
+import { primeAlerts, playOrderChime, showOrderNotification } from '@/lib/notify'
 
 type Tab = 'kasir' | 'pesanan'
 
@@ -67,25 +69,38 @@ export default function App() {
     return () => clearInterval(t)
   }, [])
 
+  // Pesanan /order masuk POS saat pelanggan menekan "Sudah Bayar" (UPDATE customer_paid_at),
+  // atau langsung saat dibuat bila tanpa QRIS. Satu pesanan hanya diberi tahu & dicetak sekali.
+  const alerted = useRef(new Set<string>())
   useEffect(() => {
+    primeAlerts()
     fetchQueueCount()
+    const arrive = (o: Order) => {
+      if (o.source !== 'customer' || o.status !== 'open') return
+      if ('customer_paid_at' in o && !o.customer_paid_at) return   // belum "Sudah Bayar"
+      if (alerted.current.has(o.id)) return
+      alerted.current.add(o.id)
+      playOrderChime()
+      setTimeout(async () => {
+        const { data } = await supabase.from('orders').select('*, order_items(*)').eq('id', o.id).single()
+        if (!data) return
+        setNewOrderAlert(data)
+        showOrderNotification(`🛎️ Pesanan baru #${data.queue_no ?? ''}`, `${data.customer_name} · ${rp(data.total)}${data.customer_paid_at && data.payment_method === 'QRIS' ? ' · sudah bayar QRIS, cek dana' : ''}`)
+        printLines(receiptLines(data))
+          .then(via => toastRef.current(printResultMessage(via, `Pesanan #${data.queue_no}`)))
+          .catch(() => toastRef.current('Gagal print ke printer Bluetooth'))
+      }, 800)
+    }
     const sub = supabase
       .channel('open-count')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, async (payload) => {
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
         fetchQueueCount()
-        const newOrder = payload.new as Order
-        if (newOrder.source === 'customer' && newOrder.status === 'open') {
-          setTimeout(async () => {
-            const { data } = await supabase
-              .from('orders')
-              .select('*, order_items(*)')
-              .eq('id', newOrder.id)
-              .single()
-            if (data) setNewOrderAlert(data)
-          }, 800)
-        }
+        arrive(payload.new as Order)
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, fetchQueueCount)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
+        fetchQueueCount()
+        arrive(payload.new as Order)
+      })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'orders' }, fetchQueueCount)
       .subscribe()
     return () => { supabase.removeChannel(sub) }
@@ -96,6 +111,7 @@ export default function App() {
       .from('orders')
       .select('*', { count: 'exact', head: true })
       .or('status.eq.open,and(status.eq.paid,served_at.is.null)')
+      .or(UNCLAIMED_EXCLUDE)
     setQueueCount(count ?? 0)
   }
 
@@ -170,8 +186,13 @@ export default function App() {
           <div className="bg-[var(--color-surface)] border-[1.5px] border-[var(--color-border)] rounded-2xl p-5 w-full max-w-sm shadow-2xl">
             <div className="text-center mb-4">
               <div className="text-4xl mb-2">🛎️</div>
-              <h2 className="text-[length:calc(18px*var(--fs))] font-extrabold text-[var(--color-text)]">Pesanan Baru!</h2>
+              <h2 className="text-[length:calc(18px*var(--fs))] font-extrabold text-[var(--color-text)]">Pesanan Baru #{newOrderAlert.queue_no}</h2>
               <p className="text-[length:calc(13px*var(--fs))] text-[var(--color-primary)] font-bold mt-0.5">{newOrderAlert.customer_name}</p>
+              {newOrderAlert.customer_paid_at && newOrderAlert.payment_method === 'QRIS' && (
+                <p className="mt-2 rounded-lg bg-[var(--color-info-light)] border border-[var(--color-info)] px-3 py-2 text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-info-text)]">
+                  Pelanggan sudah bayar QRIS. Cek dana masuk, lalu tekan Konfirmasi Pesanan di Antrian.
+                </p>
+              )}
             </div>
             <div className="bg-[var(--color-surface2)] rounded-xl p-3 mb-4 border border-[var(--color-border)]">
               {newOrderAlert.order_items?.map(i => (

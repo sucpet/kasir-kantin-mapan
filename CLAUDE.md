@@ -52,6 +52,8 @@ Behind the Kelola PIN, `components/KelolaPanel.tsx` shows a home screen of big t
 
 Orders from customers carry `source: 'customer'`; kasir-created orders carry `source: 'kasir'`.
 
+Customer (`/order`) orders paid by QRIS stay hidden from the kasir (`orders.customer_paid_at` null, `isUnclaimed()` / `UNCLAIMED_EXCLUDE` in `lib/utils.ts`) until the customer taps "Sudah Bayar" (`customer_mark_paid` RPC); before that they may cancel (`customer_cancel_order`). On arrival `App.tsx` plays a chime, shows a system notification (`lib/notify.ts`) and auto-prints "SUDAH BAYAR (QRIS)"; the kasir then checks the QRIS app and taps Konfirmasi Pesanan. Migration 016.
+
 ### Real-time
 
 `App.tsx` and `PesananTab.tsx` each hold live Supabase channel subscriptions (`postgres_changes`) to update counts and order lists without polling. When a customer self-order arrives, `App.tsx` pops a new-order alert modal and redirects to the Pesanan tab.

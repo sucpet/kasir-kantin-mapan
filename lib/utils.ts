@@ -44,6 +44,14 @@ export function orderSum(items: { price: number; qty: number }[]): number {
 
 type QueueOrder = { status: string; served_at: string | null }
 
+// Filter PostgREST (.or) yang membuang pesanan /order belum "Sudah Bayar"
+export const UNCLAIMED_EXCLUDE = 'source.is.null,source.neq.customer,status.neq.open,customer_paid_at.not.is.null'
+
+// Pesanan /order yang belum ditekan "Sudah Bayar": belum boleh terlihat di POS kasir
+export function isUnclaimed(o: { source?: string | null; status: string; customer_paid_at?: string | null }): boolean {
+  return o.source === 'customer' && o.status === 'open' && o.customer_paid_at === null
+}
+
 // 'done' = data lama (lunas + disajikan)
 export function inQueue(o: QueueOrder): boolean {
   return o.status !== 'done' && (o.status === 'open' || !o.served_at)
@@ -63,11 +71,13 @@ export function kembalian(due: number, received: number): number {
   return received - due
 }
 
-export type CustomerStage = 'issue' | 'waiting' | 'cooking' | 'ready'
+export type CustomerStage = 'unpaid' | 'issue' | 'waiting' | 'cooking' | 'ready'
 
 // Tahap pesanan dari sisi pelanggan /order
-export function customerStage(o: QueueOrder & { payment_issue_at?: string | null }): CustomerStage {
+// unpaid = belum menekan "Sudah Bayar" (hanya bila kolom customer_paid_at ada & null)
+export function customerStage(o: QueueOrder & { payment_issue_at?: string | null; customer_paid_at?: string | null }): CustomerStage {
   if (isServed(o)) return 'ready'
+  if (o.status === 'open' && o.customer_paid_at === null) return 'unpaid'
   if (o.status === 'open') return o.payment_issue_at ? 'issue' : 'waiting'
   return 'cooking'
 }

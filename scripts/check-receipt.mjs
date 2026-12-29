@@ -40,6 +40,8 @@ assert.ok(!kosong.includes('Nama') && !kosong.includes('Jenis'))
 
 // jumlah pilihan di dalam nama tetap "2x" setelah dikapitalkan
 assert.ok(receiptText(receiptLines({ ...order, order_items: [{ name: 'Ayam (2x Tahu)', qty: 1, price: 19000 }] })).includes('1x AYAM (2x TAHU)'))
+// /order sudah bayar (belum dikonfirmasi kasir)
+assert.ok(receiptText(receiptLines({ ...order, status: 'open', payment_method: 'QRIS', customer_paid_at: ts })).includes('** SUDAH BAYAR (QRIS) **'))
 // belum bayar
 const open = receiptText(receiptLines({ ...order, status: 'open' }))
 assert.ok(open.includes('** BELUM DIBAYAR **') && !open.includes('Kembali'))

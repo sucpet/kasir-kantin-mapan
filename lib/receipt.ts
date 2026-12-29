@@ -54,6 +54,9 @@ export function receiptLines(o: Order): ReceiptLine[] {
     out.push({ t: 'lr', l: 'Bayar', r: rp(paid) })
     out.push({ t: 'lr', l: 'Kembali', r: rp(Math.max(0, paid - o.total)) })
     if (o.payment_method) out.push({ t: 'lr', l: 'Metode', r: o.payment_method })
+  } else if (o.customer_paid_at && o.payment_method === 'QRIS') {
+    // pesanan /order: pelanggan sudah menekan "Sudah Bayar", kasir belum mengecek dana
+    out.push({ t: 'center', s: '** SUDAH BAYAR (QRIS) **', bold: true })
   } else {
     out.push({ t: 'center', s: '** BELUM DIBAYAR **', bold: true })
   }

@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase'
 import Modal from '@/components/Modal'
 import { isConnected, getDeviceName, connectPrinter, disconnectPrinter, onPrinterChange, isMockMode, savedPrinterName, canAutoReconnect, lastPrinterError } from '@/lib/printer'
 import { getLogoUrl, setLogoUrl } from '@/lib/receiptLogo'
+import { notificationPermission, requestNotificationPermission, playOrderChime, showOrderNotification } from '@/lib/notify'
 
 interface Props {
   onClose: () => void
@@ -22,6 +23,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
   const [logoUrl, setLogo] = useState<string | null>(null)
   const [logoBusy, setLogoBusy] = useState(false)
   const [savedName, setSavedName] = useState<string | null>(null)
+  const [notifPerm, setNotifPerm] = useState<string>('default')
 
   useEffect(() => {
     supabase
@@ -35,6 +37,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
     setMockPrinter(mock)
     if (isConnected()) setPrinterName(getDeviceName())
     setSavedName(savedPrinterName())
+    setNotifPerm(notificationPermission())
     return onPrinterChange(name => {
       if (!isMockMode()) setPrinterName(name)
       setSavedName(savedPrinterName())
@@ -112,6 +115,15 @@ export default function SettingsModal({ onClose, onToast }: Props) {
 
   async function removeLogo() {
     if (await setLogoUrl(null)) { setLogo(null); onToast('Logo struk dihapus') }
+  }
+
+  // Izinkan notifikasi sistem & bunyikan contoh suara pesanan baru
+  async function testAlert() {
+    const perm = await requestNotificationPermission()
+    setNotifPerm(perm)
+    playOrderChime()
+    showOrderNotification('🛎️ Tes pesanan baru', 'Begini notifikasi saat pesanan dari HP pelanggan masuk')
+    if (perm === 'denied') onToast('Notifikasi diblokir browser — izinkan lewat ikon gembok di address bar')
   }
 
   async function resetPin() {
@@ -268,6 +280,19 @@ export default function SettingsModal({ onClose, onToast }: Props) {
             <span className={`absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${mockPrinter ? 'translate-x-5' : 'translate-x-0'}`} />
           </button>
         </div>
+      </div>
+
+      {/* Notifikasi pesanan dari HP pelanggan */}
+      <div className="mb-4 p-3.5 bg-[var(--color-surface2)] border border-[var(--color-border)] rounded-xl">
+        <div className="text-[length:calc(13px*var(--fs))] font-bold mb-1">🔔 Suara & notifikasi pesanan baru</div>
+        <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] mb-3">
+          Bunyi & muncul notifikasi saat pelanggan menekan &quot;Sudah Bayar&quot; di HP-nya. Status izin:{' '}
+          <b className="text-[var(--color-text)]">{notifPerm === 'granted' ? 'diizinkan' : notifPerm === 'denied' ? 'diblokir' : notifPerm === 'unsupported' ? 'tidak didukung browser' : 'belum diizinkan'}</b>
+        </div>
+        <button onClick={testAlert}
+          className="w-full py-2.5 rounded-lg text-[length:calc(12px*var(--fs))] font-bold border-[1.5px] border-[var(--color-primary)] text-[var(--color-primary)]">
+          🔊 Izinkan & tes suara
+        </button>
       </div>
 
       {/* Reset PIN pelanggan */}

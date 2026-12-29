@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
-import { rp, fmtTime, fmtDate, todayStr, shiftDate, dateKey } from '@/lib/utils'
+import { rp, fmtTime, fmtDate, todayStr, shiftDate, isUnclaimed } from '@/lib/utils'
 import Modal from '@/components/Modal'
 import { printLines, printResultMessage } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
@@ -25,7 +25,7 @@ export default function RekapTab({ onToast }: { onToast: (msg: string) => void }
       .gte('created_at', start)
       .lte('created_at', end)
       .order('created_at', { ascending: false })
-    if (data) setOrders(data)
+    if (data) setOrders(data.filter(o => !isUnclaimed(o)))  // /order belum "Sudah Bayar" bukan penjualan
     setLoading(false)
   }, [date])
 

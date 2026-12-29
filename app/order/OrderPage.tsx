@@ -29,10 +29,16 @@ const PIN_RE = /^[0-9]{6}$/
 
 const fmtClock = (d: Date) => d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
 
-type Progress = { status: string; served_at: string | null; payment_issue_at: string | null; queue_no: number | null }
+type Progress = { status: string; served_at: string | null; payment_issue_at: string | null; queue_no: number | null; customer_paid_at?: string | null }
 const NEW_PROGRESS: Progress = { status: 'open', served_at: null, payment_issue_at: null, queue_no: null }
 
 const STAGE: Record<CustomerStage, { icon: string; title: string; sub: string; badge: string; box: string; text: string; pill: string }> = {
+  unpaid: {
+    icon: '💳', title: 'Menunggu Pembayaranmu', badge: '💳 Belum dibayar',
+    sub: 'Bayar lewat QRIS di bawah, lalu tekan "Sudah Bayar". Pesanan belum dikirim ke kasir.',
+    box: 'bg-[var(--color-accent-light)] border-[var(--color-accent)]', text: 'text-[var(--color-accent-text)]',
+    pill: 'bg-[var(--color-accent-light)] text-[var(--color-accent-text)]',
+  },
   issue: {
     icon: '⚠️', title: 'Pembayaran Belum Diterima', badge: '⚠️ Pembayaran belum diterima',
     sub: 'Cek aplikasi bank/e-wallet kamu, lalu tunjukkan bukti bayar ke kasir.',
@@ -125,7 +131,8 @@ export default function OrderPage() {
   const [pendingOpts, setPendingOpts] = useState<Picked>({})
   const [pendingQty, setPendingQty] = useState(1)
   const [pendingNote, setPendingNote] = useState('')
-  const [ask, setAsk] = useState<{ title: string; message?: string; label: string; run: () => void } | null>(null)
+  const [ask, setAsk] = useState<{ title: string; message?: string; label: string; run: () => void; danger?: boolean } | null>(null)
+  const [paying, setPaying] = useState(false)
   const [editKey, setEditKey] = useState<string | null>(null)  // baris keranjang yang sedang diubah
   const [customerName, setCustomerName] = useState(() => getStoredSession()?.name ?? '')
   const [nameError, setNameError] = useState(false)
@@ -474,6 +481,8 @@ export default function OrderPage() {
     setLastHadPhone(!!phone)
     setOrderId(order_id)
     setProgress(NEW_PROGRESS)
+    // ambil status pertama segera (apakah perlu "Sudah Bayar"), tidak menunggu interval 5 detik
+    supabase.rpc('order_progress', { p_order_id: order_id }).then(({ data }) => { if (data) setProgress(data as Progress) })
     setLoading(false)
     setCart([])
     setRedeemAmt(0)
@@ -481,6 +490,34 @@ export default function OrderPage() {
     setDiningError(false)
     setShowCart(false)
     setSubmitted(true)
+  }
+
+  // Pelanggan sudah transfer QRIS → pesanan masuk POS kasir (tidak bisa dibatalkan lagi)
+  async function markPaid() {
+    if (!orderId) return
+    setPaying(true)
+    const { data, error } = await supabase.rpc('customer_mark_paid', { p_order_id: orderId })
+    setPaying(false)
+    if (error || !data) { setSubmitError('Gagal mengirim ke kasir. Coba lagi.'); return }
+    setSubmitError('')
+    setProgress(p => ({ ...p, customer_paid_at: new Date().toISOString() }))
+    pollProgress()
+  }
+
+  // Batal sebelum "Sudah Bayar": pesanan dihapus, isi keranjang dikembalikan untuk diubah
+  async function cancelUnpaid() {
+    if (!orderId) return
+    setPaying(true)
+    const { data, error } = await supabase.rpc('customer_cancel_order', { p_order_id: orderId })
+    setPaying(false)
+    if (error || !data) { setSubmitError('Pesanan tidak bisa dibatalkan (mungkin sudah dikirim ke kasir).'); pollProgress(); return }
+    setSubmitError('')
+    setCart(lastOrderItems)
+    setSubmitted(false)
+    setOrderId(null)
+    setProgress(NEW_PROGRESS)
+    setActiveTab('menu')
+    setShowCart(true)
   }
 
   function fmtDateTime(iso: string) {
@@ -727,8 +764,8 @@ export default function OrderPage() {
         <div className="flex-1 overflow-y-auto">
           <div className="max-w-sm mx-auto p-5 pb-10">
             <div className="text-center mb-4">
-              <div className="text-5xl mb-2">✅</div>
-              <h1 className="text-[length:calc(20px*var(--fs))] font-extrabold text-[var(--color-text)]">Pesanan Dikirim!</h1>
+              <div className="text-5xl mb-2">{stage === 'unpaid' ? '💳' : '✅'}</div>
+              <h1 className="text-[length:calc(20px*var(--fs))] font-extrabold text-[var(--color-text)]">{stage === 'unpaid' ? 'Selesaikan Pembayaran' : 'Pesanan Dikirim!'}</h1>
               <p className="text-[length:calc(13px*var(--fs))] text-[var(--color-primary)] font-bold mt-0.5">{lastOrderName}</p>
             </div>
 
@@ -804,7 +841,7 @@ export default function OrderPage() {
                 <div className="bg-[var(--color-surface2)] border border-[var(--color-border)] rounded-xl p-3.5 mb-4 text-center">
                   <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-text)] font-semibold">Scan QR di atas dengan aplikasi pembayaranmu</p>
                   <p className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] mt-1">
-                    Bayar tepat <span className="font-bold text-[var(--color-accent-text)]">{rp(lastOrderTotal + paymentSuffix)}</span> agar kasir bisa konfirmasi pesananmu
+                    Bayar tepat <span className="font-bold text-[var(--color-accent-text)]">{rp(lastOrderTotal + paymentSuffix)}</span>{stage === 'unpaid' ? ', lalu tekan tombol "Sudah Bayar" di bawah' : ' agar kasir bisa konfirmasi pesananmu'}
                   </p>
                 </div>
               </>
@@ -843,6 +880,38 @@ export default function OrderPage() {
                 )}
               </div>
             )}
+            {stage === 'unpaid' ? (
+              <>
+                {submitError && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger-text)] font-bold text-center mb-2">{submitError}</p>}
+                <button disabled={paying}
+                  onClick={() => setAsk({
+                    title: 'Sudah bayar?',
+                    message: `Pastikan kamu sudah transfer ${rp(lastOrderTotal + paymentSuffix)} lewat QRIS. Pesanan yang sudah dibayar tidak dapat dibatalkan.`,
+                    label: '✅ Ya, Sudah Bayar',
+                    run: markPaid,
+                  })}
+                  className="w-full py-4 rounded-xl bg-[var(--color-success)] text-white text-[length:calc(16px*var(--fs))] font-extrabold mb-2 disabled:opacity-50">
+                  {paying ? 'Mengirim...' : '✅ Sudah Bayar'}
+                </button>
+                <button disabled={paying}
+                  onClick={() => setAsk({
+                    title: 'Batalkan pesanan?',
+                    message: 'Pesanan belum dikirim ke kasir. Isi keranjang dikembalikan supaya bisa diubah.',
+                    label: 'Ya, Batalkan',
+                    danger: true,
+                    run: cancelUnpaid,
+                  })}
+                  className="w-full py-3 rounded-xl border-[1.5px] border-[var(--color-danger)] text-[var(--color-danger-text)] text-[length:calc(13px*var(--fs))] font-bold disabled:opacity-50">
+                  Batalkan Pesanan
+                </button>
+                {ask && (
+                  <ConfirmModal danger={!!ask.danger} title={ask.title} message={ask.message} confirmLabel={ask.label}
+                    onConfirm={() => { ask.run(); setAsk(null) }}
+                    onCancel={() => setAsk(null)} />
+                )}
+              </>
+            ) : (
+            <>
             <button
               onClick={() => { setSubmitted(false); setCustomerName(customer?.name ?? ''); setRedeemAmt(0); setOrderId(null); setProgress(NEW_PROGRESS); setActiveTab('menu') }}
               className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(13px*var(--fs))] font-bold mb-2"
@@ -855,6 +924,8 @@ export default function OrderPage() {
             >
               📋 Lihat Riwayat
             </button>
+            </>
+            )}
           </div>
         </div>
       </main>
@@ -1266,7 +1337,7 @@ export default function OrderPage() {
       )}
 
       {ask && (
-        <ConfirmModal danger title={ask.title} message={ask.message} confirmLabel={ask.label}
+        <ConfirmModal danger={ask.danger ?? true} title={ask.title} message={ask.message} confirmLabel={ask.label}
           onConfirm={() => { ask.run(); setAsk(null) }}
           onCancel={() => setAsk(null)} />
       )}

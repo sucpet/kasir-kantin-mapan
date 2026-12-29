@@ -1,6 +1,6 @@
 // Self-check logika antrian & pembayaran. Jalankan: node scripts/check-utils.mjs
 import assert from 'node:assert/strict'
-import { inQueue, isServed, qrisAmount, kembalian, customerStage } from '../lib/utils.ts'
+import { inQueue, isServed, qrisAmount, kembalian, customerStage, isUnclaimed } from '../lib/utils.ts'
 
 const now = '2026-10-12T05:00:00Z'
 assert.equal(inQueue({ status: 'open', served_at: null }), true)
@@ -23,6 +23,14 @@ assert.equal(customerStage({ status: 'open', served_at: null, payment_issue_at: 
 assert.equal(customerStage({ status: 'paid', served_at: null, payment_issue_at: now }), 'cooking', 'lunas mengalahkan flag lama')
 assert.equal(customerStage({ status: 'paid', served_at: now, payment_issue_at: null }), 'ready')
 assert.equal(customerStage({ status: 'done', served_at: null }), 'ready')
+// Sudah Bayar (migrasi 016)
+assert.equal(customerStage({ status: 'open', served_at: null, customer_paid_at: null }), 'unpaid')
+assert.equal(customerStage({ status: 'open', served_at: null, customer_paid_at: now }), 'waiting')
+assert.equal(customerStage({ status: 'open', served_at: null }), 'waiting', 'sebelum migrasi: kolom tidak ada')
+assert.equal(isUnclaimed({ source: 'customer', status: 'open', customer_paid_at: null }), true)
+assert.equal(isUnclaimed({ source: 'customer', status: 'open', customer_paid_at: now }), false)
+assert.equal(isUnclaimed({ source: 'kasir', status: 'open', customer_paid_at: null }), false)
+assert.equal(isUnclaimed({ source: 'customer', status: 'open' }), false, 'sebelum migrasi')
 
 console.log('utils OK')
 

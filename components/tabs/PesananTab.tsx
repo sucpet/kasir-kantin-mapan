@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
-import { rp, fmtTime, inQueue, isServed, qrisAmount } from '@/lib/utils'
+import { rp, fmtTime, inQueue, isServed, qrisAmount, isUnclaimed } from '@/lib/utils'
 import { printLines, printResultMessage } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import ReceiptPreview from '@/components/ReceiptPreview'
@@ -40,7 +40,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
       .select('*, order_items(*)')
       .or(`created_at.gte.${todayStart.toISOString()},status.eq.open,and(status.eq.paid,served_at.is.null)`)
       .order('created_at', { ascending: true })
-    if (data) setOrders(data)
+    if (data) setOrders(data.filter(o => !isUnclaimed(o)))  // /order belum "Sudah Bayar" tidak tampil
   }, [])
 
   useEffect(() => { fetchOrders() }, [fetchOrders, refreshKey])
@@ -178,7 +178,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
           {isMandiri ? (
             !paid ? (
               <button onClick={() => setCheckOrder(order)} className={`${bigBtn} bg-[var(--color-info)]`}>
-                🔍 Cek Pembayaran
+                ✅ Konfirmasi Pesanan
               </button>
             ) : !served && (
               <button onClick={() => markServed(order)} disabled={servingId === order.id} className={`${bigBtn} bg-[var(--color-success)]`}>
@@ -258,7 +258,8 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
 
       {checkOrder && (
         <Modal onClose={() => setCheckOrder(null)}>
-          <h2 className="text-[length:calc(18px*var(--fs))] font-extrabold text-center">🔍 Cek Pembayaran QRIS</h2>
+          <h2 className="text-[length:calc(18px*var(--fs))] font-extrabold text-center">✅ Konfirmasi Pesanan</h2>
+          <p className="text-center text-[length:calc(13px*var(--fs))] text-[var(--color-muted)]">Cek dana masuk di aplikasi penerima QRIS</p>
           <p className="text-center text-[length:calc(14px*var(--fs))] font-bold text-[var(--color-muted)] mb-3">{orderLabel(checkOrder)}</p>
           <div className="bg-[var(--color-info-light)] border border-[var(--color-info)] rounded-xl p-4 mb-3 text-center">
             <div className="text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-info-text)]">Cari nominal ini di histori QRIS</div>
@@ -269,7 +270,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
           )}
           <button onClick={() => confirmQris(checkOrder)} disabled={checking}
             className="w-full py-4 rounded-xl bg-[var(--color-success)] text-white text-[length:calc(16px*var(--fs))] font-extrabold mb-2 disabled:opacity-50">
-            ✓ Sudah Masuk
+            ✓ Dana Masuk — Konfirmasi Pesanan
           </button>
           <button onClick={() => flagNotReceived(checkOrder)} disabled={checking}
             className="w-full py-4 rounded-xl bg-[var(--color-danger)] text-white text-[length:calc(16px*var(--fs))] font-extrabold mb-2 disabled:opacity-50">

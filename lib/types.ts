@@ -47,6 +47,7 @@ export interface Order {
   served_at: string | null
   queue_no: number | null
   payment_issue_at: string | null
+  customer_paid_at?: string | null   // /order: pelanggan menekan "Sudah Bayar" (migrasi 016)
   order_items?: OrderItem[]
 }
 
