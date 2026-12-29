@@ -41,7 +41,9 @@ export function receiptLines(o: Order): ReceiptLine[] {
   for (const i of o.order_items ?? []) {
     // "2x KOPI ACEH" (kapital, jumlah di depan), lalu "@Rp 7.000 ... Rp 14.000"
     const qty = `${i.qty}x `
-    out.push({ t: 'left', s: qty + i.name.toLocaleUpperCase('id-ID'), bold: true, tall: true, hang: qty.length })
+    // kapital, tapi jumlah pilihan tetap "2x" (x kecil) seperti jumlah menu
+    const name = i.name.toLocaleUpperCase('id-ID').replace(/\b(\d+)X\b/g, '$1x')
+    out.push({ t: 'left', s: qty + name, bold: true, tall: true, hang: qty.length })
     if (i.note) out.push({ t: 'left', s: `* ${i.note}`, indent: true, bold: true })
     out.push({ t: 'lr', l: `  @${rp(i.price)}`, r: rp(i.price * i.qty) })
   }

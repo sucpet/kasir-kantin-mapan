@@ -38,6 +38,8 @@ assert.ok(!tamu.includes('Nama') && tamu.includes('Jenis   : Dibungkus'))
 const kosong = receiptText(receiptLines({ ...order, customer_name: '', dining_type: null }))
 assert.ok(!kosong.includes('Nama') && !kosong.includes('Jenis'))
 
+// jumlah pilihan di dalam nama tetap "2x" setelah dikapitalkan
+assert.ok(receiptText(receiptLines({ ...order, order_items: [{ name: 'Ayam (2x Tahu)', qty: 1, price: 19000 }] })).includes('1x AYAM (2x TAHU)'))
 // belum bayar
 const open = receiptText(receiptLines({ ...order, status: 'open' }))
 assert.ok(open.includes('** BELUM DIBAYAR **') && !open.includes('Kembali'))
