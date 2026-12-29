@@ -4,8 +4,8 @@ import { Minus, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, CartItem, Order } from '@/lib/types'
 import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine } from '@/lib/utils'
-import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
-import { receiptLines, receiptText } from '@/lib/receipt'
+import { isConnected, printLines } from '@/lib/printer'
+import { receiptLines } from '@/lib/receipt'
 import Modal from '@/components/Modal'
 import ConfirmModal from '@/components/ConfirmModal'
 
@@ -142,11 +142,8 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
   function autoPrint(o: Order) {
     if (localStorage.getItem('auto_print') !== 'true') return
     const lines = receiptOf(o)
-    if (isConnected()) {
-      printReceipt(receiptText(lines)).catch(() => onToast('Gagal print ke printer Bluetooth'))
-    } else {
-      setTimeout(() => printViaBrowser(lines), 150)
-    }
+    if (isConnected()) printLines(lines).catch(() => onToast('Gagal print ke printer Bluetooth'))
+    else setTimeout(() => printLines(lines), 150)
   }
 
   function receiptOf(o: Order) {

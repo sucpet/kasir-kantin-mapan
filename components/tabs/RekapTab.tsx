@@ -5,8 +5,9 @@ import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
 import { rp, fmtTime, fmtDate, todayStr, shiftDate, dateKey } from '@/lib/utils'
 import Modal from '@/components/Modal'
-import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
-import { receiptLines, receiptText } from '@/lib/receipt'
+import { printLines, printViaBrowser } from '@/lib/printer'
+import { receiptLines } from '@/lib/receipt'
+import ReceiptPreview from '@/components/ReceiptPreview'
 
 export default function RekapTab() {
   const [date, setDate] = useState(todayStr())
@@ -54,16 +55,12 @@ export default function RekapTab() {
     const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : o.dining_type === 'makan_ditempat' ? 'Di Tempat' : ''
     return receiptLines(o, [o.customer_name, [fmtTime(o.created_at), jenis].filter(Boolean).join(' - ')])
   }
-  const buildReceipt = (o: Order) => receiptText(receiptOf(o))
 
   function doPrint(o: Order) {
     const lines = receiptOf(o)
-    if (isConnected()) {
-      printReceipt(receiptText(lines)).catch(() => printViaBrowser(lines))
-    } else {
-      printViaBrowser(lines)
-    }
+    printLines(lines).catch(() => printViaBrowser(lines))
   }
+
 
   const isToday = date === todayStr()
 
@@ -191,9 +188,7 @@ export default function RekapTab() {
       {receiptOrder && (
         <Modal onClose={() => setReceiptOrder(null)}>
           <h2 className="text-[length:calc(16px*var(--fs))] font-extrabold text-center mb-4">🧾 Struk Pesanan</h2>
-          <pre className="font-mono text-[length:calc(13px*var(--fs))] leading-relaxed bg-[var(--color-surface2)] border border-dashed border-[var(--color-border)] rounded-lg p-3 overflow-x-auto whitespace-pre">
-            {buildReceipt(receiptOrder)}
-          </pre>
+          <ReceiptPreview lines={receiptOf(receiptOrder)} />
           <button onClick={() => doPrint(receiptOrder)} className="w-full py-3.5 rounded-xl text-[length:calc(16px*var(--fs))] font-extrabold bg-[var(--color-primary)] text-[var(--color-on-primary)] mt-3 hover:bg-[var(--color-primary-mid)] transition-colors">
             🖨️ Cetak struk
           </button>

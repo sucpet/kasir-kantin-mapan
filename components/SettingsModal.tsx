@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import Modal from '@/components/Modal'
 import { isConnected, getDeviceName, connectPrinter, disconnectPrinter, onDisconnect, isMockMode } from '@/lib/printer'
+import { getLogoUrl, setLogoUrl } from '@/lib/receiptLogo'
 
 interface Props {
   onClose: () => void
@@ -19,6 +20,8 @@ export default function SettingsModal({ onClose, onToast }: Props) {
   const [mockPrinter, setMockPrinter] = useState(false)
   const [resetPhone, setResetPhone] = useState('')
   const [resetting, setResetting] = useState(false)
+  const [logoUrl, setLogo] = useState<string | null>(null)
+  const [logoBusy, setLogoBusy] = useState(false)
 
   useEffect(() => {
     supabase
@@ -27,6 +30,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
       .eq('key', 'qris_image_url')
       .maybeSingle()
       .then(({ data }) => { if (data?.value) setQrisPreview(data.value) })
+    getLogoUrl().then(setLogo)
     setAutoPrint(localStorage.getItem('auto_print') === 'true')
     const mock = isMockMode()
     setMockPrinter(mock)
@@ -91,6 +95,26 @@ export default function SettingsModal({ onClose, onToast }: Props) {
     onClose()
   }
 
+  // Logo struk langsung diunggah & disimpan saat dipilih
+  async function pickLogo(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setLogoBusy(true)
+    const ext = file.name.split('.').pop() ?? 'png'
+    const path = `public/logo-${crypto.randomUUID()}.${ext}`
+    const { error } = await supabase.storage.from('menu-images').upload(path, file, { contentType: file.type })
+    if (error) { onToast('Gagal upload logo'); setLogoBusy(false); return }
+    const url = supabase.storage.from('menu-images').getPublicUrl(path).data.publicUrl
+    if (await setLogoUrl(url)) { setLogo(url); onToast('Logo struk disimpan') }
+    else onToast('Gagal menyimpan logo')
+    setLogoBusy(false)
+  }
+
+  async function removeLogo() {
+    if (await setLogoUrl(null)) { setLogo(null); onToast('Logo struk dihapus') }
+  }
+
   async function resetPin() {
     let phone = resetPhone.replace(/\D/g, '')
     if (phone.startsWith('62')) phone = '0' + phone.slice(2)
@@ -152,6 +176,31 @@ export default function SettingsModal({ onClose, onToast }: Props) {
             <input type="file" accept="image/*" className="hidden" onChange={handlePick} />
           </label>
         )}
+      </div>
+
+      {/* Logo struk */}
+      <div className="mb-4 p-3.5 bg-[var(--color-surface2)] border border-[var(--color-border)] rounded-xl">
+        <div className="text-[length:calc(13px*var(--fs))] font-bold mb-1">🖼️ Logo di struk</div>
+        <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] mb-3">
+          Dicetak di atas tulisan KANTIN MAPAN, hitam-putih. Pakai gambar dengan latar putih agar jelas.
+        </div>
+        {logoUrl && (
+          <div className="bg-white rounded-lg p-3 mb-2 flex justify-center">
+            <img src={logoUrl} alt="Logo struk" className="max-h-24 max-w-[60%] object-contain grayscale contrast-150" />
+          </div>
+        )}
+        <div className="flex gap-2">
+          <label className={`flex-1 py-2.5 text-[length:calc(13px*var(--fs))] font-bold text-center border-[1.5px] border-[var(--color-primary)] text-[var(--color-primary)] rounded-lg cursor-pointer ${logoBusy ? 'opacity-50 pointer-events-none' : ''}`}>
+            {logoBusy ? 'Mengunggah...' : logoUrl ? '🔄 Ganti logo' : '+ Pilih gambar logo'}
+            <input type="file" accept="image/*" className="hidden" onChange={pickLogo} />
+          </label>
+          {logoUrl && (
+            <button onClick={removeLogo}
+              className="px-4 py-2.5 text-[length:calc(13px*var(--fs))] font-bold border-[1.5px] border-[var(--color-danger)] text-[var(--color-danger-text)] rounded-lg">
+              Hapus
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Bluetooth Thermal Printer */}

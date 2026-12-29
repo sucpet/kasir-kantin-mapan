@@ -25,11 +25,13 @@ const total = rows.find(r => r.startsWith('TOTAL'))
 assert.ok(total.endsWith('Rp 17.000') && total.length === WIDTH)
 assert.ok(rows.find(r => r.startsWith('Kembali')).endsWith('Rp 3.000'))
 // footer rata tengah
-assert.equal(rows.at(-1).trim(), 'Terima kasih :)')
-assert.ok(centered(rows.at(-1), 'Terima kasih :)'))
+assert.equal(rows.at(-1).trim(), 'Terima Kasih :)')
+assert.ok(centered(rows.at(-1), 'Terima Kasih :)'))
 // belum bayar
 const open = receiptText(receiptLines({ ...order, status: 'open' }, []))
 assert.ok(open.includes('** BELUM DIBAYAR **') && !open.includes('Kembali'))
+assert.ok(receiptHtml([], 'https://x/a.png').startsWith('<img class="r-logo" src="https://x/a.png"'))
+assert.ok(!receiptHtml([]).includes('<img'))
 // html di-escape
 assert.ok(receiptHtml([{ t: 'left', s: '<b>' }]).includes('&lt;b&gt;'))
 console.log('check-receipt OK')

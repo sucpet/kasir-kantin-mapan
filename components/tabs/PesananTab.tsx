@@ -4,8 +4,9 @@ import { ChevronDown } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
 import { rp, fmtTime, inQueue, isServed, qrisAmount } from '@/lib/utils'
-import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
-import { receiptLines, receiptText } from '@/lib/receipt'
+import { isConnected, printLines } from '@/lib/printer'
+import { receiptLines } from '@/lib/receipt'
+import ReceiptPreview from '@/components/ReceiptPreview'
 import Modal from '@/components/Modal'
 import PayModal from '@/components/PayModal'
 
@@ -47,9 +48,8 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
     if (receiptOrder && printOnOpen.current) {
       printOnOpen.current = false
       if (localStorage.getItem('auto_print') !== 'true') return
-      const text = buildReceipt(receiptOrder)
       if (isConnected()) {
-        printReceipt(text)
+        printLines(receiptOf(receiptOrder))
           .then(() => onToast('🖨️ Struk berhasil dikirim ke printer'))
           .catch(() => onToast('Gagal print ke printer Bluetooth'))
       } else {
@@ -125,19 +125,13 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
     const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : o.dining_type === 'makan_ditempat' ? 'Di Tempat' : ''
     return receiptLines(o, [`Antrian ${orderLabel(o)}`, [fmtTime(o.created_at), jenis].filter(Boolean).join(' - ')])
   }
-  const buildReceipt = (o: Order) => receiptText(receiptOf(o))
 
   async function doPrint(o: Order) {
-    const text = buildReceipt(o)
-    if (isConnected()) {
-      try {
-        await printReceipt(text)
-        onToast('🖨️ Struk berhasil dikirim ke printer')
-      } catch { onToast('Gagal print ke printer Bluetooth') }
-    } else {
-      printViaBrowser(receiptOf(o))
-    }
+    try {
+      if (await printLines(receiptOf(o)) === 'ble') onToast('🖨️ Struk berhasil dikirim ke printer')
+    } catch { onToast('Gagal print ke printer Bluetooth') }
   }
+
 
   const queue = orders.filter(inQueue)
   const finished = orders.filter(o => !inQueue(o)).reverse()
@@ -307,9 +301,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
       {receiptOrder && (
         <Modal onClose={() => setReceiptOrder(null)}>
           <h2 className="text-[length:calc(16px*var(--fs))] font-extrabold text-center mb-4">🧾 Struk Pesanan</h2>
-          <pre className="font-mono text-[length:calc(11px*var(--fs))] leading-relaxed bg-[var(--color-surface2)] border border-dashed border-[var(--color-border)] rounded-lg p-3 overflow-x-auto whitespace-pre">
-            {buildReceipt(receiptOrder)}
-          </pre>
+          <ReceiptPreview lines={receiptOf(receiptOrder)} />
           <button onClick={() => doPrint(receiptOrder)} className="w-full py-3 rounded-xl text-[length:calc(14px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] mt-3">
             🖨️ Print
           </button>

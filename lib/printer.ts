@@ -1,4 +1,5 @@
-import { ReceiptLine, receiptHtml } from './receipt'
+import { ReceiptLine, receiptHtml, receiptText } from './receipt'
+import { getLogoUrl } from './receiptLogo'
 
 // BLE Thermal Printer — Web Bluetooth API
 // Hanya bekerja di Chrome Android (HTTPS atau localhost)
@@ -96,61 +97,119 @@ export async function sendRaw(data: Uint8Array): Promise<void> {
   }
 }
 
-// Konversi teks struk menjadi perintah ESC/POS
-export function toEscPos(text: string): Uint8Array {
-  const bytes: number[] = []
+const ESC_INIT = [0x1B, 0x40, 0x1B, 0x74, 0x00]   // reset + code page PC437
+const BOLD_ON = [0x1B, 0x45, 0x01]
+const BOLD_OFF = [0x1B, 0x45, 0x00]
+const ALIGN = (n: 0 | 1) => [0x1B, 0x61, n]        // 0 kiri, 1 tengah
+const FEED_CUT = [0x0A, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
 
-  // Inisialisasi printer
-  bytes.push(0x1B, 0x40)
-  // Code page PC437 (Western European / ASCII)
-  bytes.push(0x1B, 0x74, 0x00)
-  // Bold OFF
-  bytes.push(0x1B, 0x45, 0x00)
+// Teks → byte ASCII (printer thermal tidak mengenal emoji/huruf non-ASCII)
+function ascii(s: string): number[] {
+  return [...s.replace(/[^\x00-\x7F]/g, '?')].map(c => c.charCodeAt(0))
+}
 
-  // Encode teks — ganti karakter non-ASCII & emoji dengan padanan
-  const clean = text
-    .replace(/😊/g, ':)')
-    .replace(/[^\x00-\x7F]/g, '?')
-
-  const encoder = new TextEncoder()
-  for (const ch of clean) {
-    if (ch === '\n') {
-      bytes.push(0x0A)
-    } else {
-      encoder.encode(ch).forEach(b => bytes.push(b))
-    }
+// Struk → perintah ESC/POS: logo (raster), lalu baris teks 32 kolom; baris bold diberi ESC E
+export function toEscPos(lines: ReceiptLine[], logo: number[] | null = null): Uint8Array {
+  const bytes: number[] = [...ESC_INIT, ...BOLD_OFF]
+  if (logo) bytes.push(...ALIGN(1), ...logo, 0x0A, ...ALIGN(0))
+  for (const ln of lines) {
+    const bold = 'bold' in ln && !!ln.bold
+    if (bold) bytes.push(...BOLD_ON)
+    bytes.push(...ascii(receiptText([ln])), 0x0A)
+    if (bold) bytes.push(...BOLD_OFF)
   }
-
-  // Feed 4 baris lalu potong kertas
-  bytes.push(0x0A, 0x0A, 0x0A, 0x0A)
-  bytes.push(0x1D, 0x56, 0x42, 0x00) // GS V B 0 — full cut
-
+  bytes.push(...FEED_CUT)
   return new Uint8Array(bytes)
 }
 
-// Helper utama: print teks struk via BLE (atau mock)
-export async function printReceipt(receiptText: string): Promise<void> {
+// Logo → raster hitam-putih (GS v 0), lebar 256 titik: muat di kertas 58 mm (384) maupun 80 mm (576)
+const LOGO_DOTS = 256
+const LOGO_MAX_H = 200
+let _logoCache: { url: string; data: number[] | null } | null = null
+
+function loadImage(url: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.crossOrigin = 'anonymous'
+    img.onload = () => resolve(img)
+    img.onerror = reject
+    img.src = url
+  })
+}
+
+async function logoRaster(url: string): Promise<number[] | null> {
+  if (_logoCache?.url === url) return _logoCache.data
+  let data: number[] | null = null
+  try {
+    const img = await loadImage(url)
+    const w = LOGO_DOTS
+    const h = Math.max(1, Math.min(LOGO_MAX_H, Math.round(img.naturalHeight * w / img.naturalWidth)))
+    const canvas = document.createElement('canvas')
+    canvas.width = w
+    canvas.height = h
+    const ctx = canvas.getContext('2d')!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, w, h)
+    ctx.drawImage(img, 0, 0, w, h)
+    const px = ctx.getImageData(0, 0, w, h).data
+    const rowBytes = w / 8
+    data = [0x1D, 0x76, 0x30, 0x00, rowBytes & 0xFF, rowBytes >> 8, h & 0xFF, h >> 8]
+    for (let y = 0; y < h; y++) {
+      for (let bx = 0; bx < rowBytes; bx++) {
+        let b = 0
+        for (let bit = 0; bit < 8; bit++) {
+          const i = (y * w + bx * 8 + bit) * 4
+          const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2]
+          if (lum < 128) b |= 0x80 >> bit
+        }
+        data.push(b)
+      }
+    }
+  } catch {
+    data = null  // gagal memuat/CORS: cetak tanpa logo
+  }
+  _logoCache = { url, data }
+  return data
+}
+
+// Helper utama: cetak ke printer Bluetooth (atau mock)
+export async function printReceipt(lines: ReceiptLine[]): Promise<void> {
   if (isMockMode()) {
-    // Simulasi delay pengiriman ke printer
     await new Promise(r => setTimeout(r, 500))
-    console.log('[MOCK PRINT]\n' + receiptText)
+    console.log('[MOCK PRINT]\n' + receiptText(lines))
     return
   }
-  const data = toEscPos(receiptText)
-  await sendRaw(data)
+  const url = await getLogoUrl()
+  const logo = url ? await logoRaster(url) : null
+  await sendRaw(toEscPos(lines, logo))
 }
 
 // Cetak lewat dialog browser (printer thermal yang terpasang di HP/PC, USB, atau Bluetooth biasa).
 // Struk ditaruh langsung di bawah <body>: CSS @media print hanya menampilkan #print-root.
-export function printViaBrowser(lines: ReceiptLine[]) {
+export async function printViaBrowser(lines: ReceiptLine[]) {
   if (typeof document === 'undefined') return
   let el = document.getElementById('print-root')
   if (!el) {
     el = document.createElement('div')
     el.id = 'print-root'
+    el.className = 'receipt'
     document.body.appendChild(el)
   }
-  el.innerHTML = receiptHtml(lines)
-  // beri waktu browser menggambar ulang sebelum dialog cetak (Safari/Android)
+  el.innerHTML = receiptHtml(lines, await getLogoUrl())
+  // tunggu logo termuat (maks 3 detik) agar tidak tercetak kosong
+  const img = el.querySelector('img')
+  if (img && !img.complete) {
+    await new Promise<void>(r => { img.onload = img.onerror = () => r(); setTimeout(r, 3000) })
+  }
   setTimeout(() => window.print(), 50)
+}
+
+// Printer Bluetooth bila tersambung, selain itu dialog cetak browser
+export async function printLines(lines: ReceiptLine[]): Promise<'ble' | 'browser'> {
+  if (isConnected()) {
+    await printReceipt(lines)
+    return 'ble'
+  }
+  await printViaBrowser(lines)
+  return 'browser'
 }

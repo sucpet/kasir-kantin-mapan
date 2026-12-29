@@ -36,7 +36,7 @@ export function receiptLines(o: Order, header: string[]): ReceiptLine[] {
     out.push({ t: 'center', s: '** BELUM DIBAYAR **', bold: true })
   }
   out.push({ t: 'rule' })
-  out.push({ t: 'center', s: 'Terima kasih :)' })
+  out.push({ t: 'center', s: 'Terima Kasih :)' })
   return out
 }
 
@@ -77,8 +77,9 @@ export function receiptText(lines: ReceiptLine[], w = WIDTH): string {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
-export function receiptHtml(lines: ReceiptLine[]): string {
-  return lines.map(ln => {
+export function receiptHtml(lines: ReceiptLine[], logoUrl: string | null = null): string {
+  const logo = logoUrl ? `<img class="r-logo" src="${esc(logoUrl).replace(/"/g, '&quot;')}" alt="">` : ''
+  return logo + lines.map(ln => {
     if (ln.t === 'rule') return '<div class="r-rule"></div>'
     if (ln.t === 'center') return `<div class="r-center${ln.bold ? ' r-bold' : ''}">${esc(ln.s)}</div>`
     if (ln.t === 'left') return `<div class="r-left${ln.indent ? ' r-indent' : ''}">${esc(ln.s)}</div>`
