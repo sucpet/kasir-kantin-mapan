@@ -2,7 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, MenuOption } from '@/lib/types'
-import { rp } from '@/lib/utils'
+import { rp, sortCategories } from '@/lib/utils'
 import Modal from '@/components/Modal'
 import ConfirmModal from '@/components/ConfirmModal'
 
@@ -32,7 +32,7 @@ export default function MenuTab({ onToast }: MenuTabProps) {
     const { data } = await supabase.from('menu_items').select('*').order('category').order('name')
     if (data) {
       setItems(data)
-      setCategories([...new Set(data.map((i: MenuItem) => i.category))])
+      setCategories(sortCategories([...new Set(data.map((i: MenuItem) => i.category))]))
     }
   }, [])
 
@@ -172,7 +172,10 @@ export default function MenuTab({ onToast }: MenuTabProps) {
     setSaving(false)
   }
 
-  const filtered = activeCat === 'Semua' ? items : items.filter(i => i.category === activeCat)
+  // Semua: dikelompokkan per kategori (Makanan, Tambahan, Cemilan, Minuman, …)
+  const sections = (activeCat === 'Semua' ? categories : [activeCat])
+    .map(cat => ({ cat, list: items.filter(i => i.category === cat) }))
+    .filter(sec => sec.list.length > 0)
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
@@ -196,32 +199,41 @@ export default function MenuTab({ onToast }: MenuTabProps) {
       </div>
 
       <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-2">
-        {filtered.length === 0 && (
+        {sections.length === 0 && (
           <div className="flex flex-col items-center justify-center py-12 gap-2 text-[var(--color-muted)]">
             <span className="text-4xl">🍽️</span>
             <span className="text-[length:calc(16px*var(--fs))] font-bold text-[var(--color-text)]">Belum ada menu</span>
             <span className="text-[length:calc(14px*var(--fs))]">Tekan &quot;+ Menu baru&quot; untuk mulai</span>
           </div>
         )}
-        {filtered.map(item => (
-          <button key={item.id} onClick={() => openPrice(item)}
-            className="w-full text-left bg-white border-[1.5px] border-[var(--color-border)] rounded-xl px-4 py-3 flex items-center gap-3 hover:border-[var(--color-primary)] active:scale-[0.99] transition-all">
-            {item.image_url ? (
-              <img src={item.image_url} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-[var(--color-border)]" />
-            ) : (
-              <div className="w-12 h-12 rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] flex items-center justify-center text-[length:calc(18px*var(--fs))] flex-shrink-0">🍽️</div>
+        {sections.map(({ cat, list }) => (
+          <section key={cat} className="flex flex-col gap-2 mb-3 last:mb-0">
+            {activeCat === 'Semua' && (
+              <h3 className="flex items-baseline gap-2 px-0.5 mt-1 text-[length:calc(16px*var(--fs))] font-extrabold">
+                {cat}
+                <span className="text-[length:calc(13px*var(--fs))] font-semibold text-[var(--color-muted)]">{list.length} menu</span>
+              </h3>
             )}
-            <div className="flex-1 min-w-0">
-              <div className="text-[length:calc(16px*var(--fs))] font-bold">{item.name}</div>
-              <div className="text-[length:calc(13px*var(--fs))] text-[var(--color-muted)]">
-                {item.category}
-                {(item.options ?? []).length > 0 && ` · pilihan: ${(item.options ?? []).map(o => o.name).join(', ')}`}
-                {!item.available && <span className="font-bold text-[var(--color-danger-text)]"> · Habis</span>}
-              </div>
-            </div>
-            <div className="flex-shrink-0 whitespace-nowrap text-[length:calc(17px*var(--fs))] font-extrabold tabular-nums">{rp(item.price)}</div>
-            <span className="text-[length:calc(18px*var(--fs))] text-[var(--color-muted)]">›</span>
-          </button>
+            {list.map(item => (
+              <button key={item.id} onClick={() => openPrice(item)}
+                className="w-full text-left bg-white border-[1.5px] border-[var(--color-border)] rounded-xl px-4 py-3 flex items-center gap-3 hover:border-[var(--color-primary)] active:scale-[0.99] transition-all">
+                {item.image_url ? (
+                  <img src={item.image_url} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0 border border-[var(--color-border)]" />
+                ) : (
+                  <div className="w-12 h-12 rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] flex items-center justify-center text-[length:calc(18px*var(--fs))] flex-shrink-0">🍽️</div>
+                )}
+                <div className="flex-1 min-w-0">
+                  <div className="text-[length:calc(16px*var(--fs))] font-bold">{item.name}</div>
+                  <div className="text-[length:calc(13px*var(--fs))] text-[var(--color-muted)]">
+                    {(item.options ?? []).length > 0 && `Pilihan: ${(item.options ?? []).map(o => o.name).join(', ')}`}
+                    {!item.available && <span className="font-bold text-[var(--color-danger-text)]">{(item.options ?? []).length > 0 ? ' · ' : ''}Habis</span>}
+                  </div>
+                </div>
+                <div className="flex-shrink-0 whitespace-nowrap text-[length:calc(17px*var(--fs))] font-extrabold tabular-nums">{rp(item.price)}</div>
+                <span className="text-[length:calc(18px*var(--fs))] text-[var(--color-muted)]">›</span>
+              </button>
+            ))}
+          </section>
         ))}
       </div>
 

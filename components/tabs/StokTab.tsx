@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem } from '@/lib/types'
+import { sortCategories } from '@/lib/utils'
 
 interface Props {
   onToast: (msg: string) => void
@@ -119,7 +120,7 @@ export default function StokTab({ onToast }: Props) {
           <div className="text-center py-8 text-[var(--color-muted)] text-[length:calc(15px*var(--fs))]">Memuat...</div>
         )}
 
-        {!loading && Object.entries(grouped).map(([cat, catItems]) => (
+        {!loading && sortCategories(Object.keys(grouped)).map(cat => [cat, grouped[cat]] as const).map(([cat, catItems]) => (
           <div key={cat} className="mb-5">
             <div className="text-[length:calc(16px*var(--fs))] font-extrabold text-[var(--color-muted)] mb-2 px-0.5">{cat}</div>
             {catItems.map(item => {
