@@ -40,7 +40,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 ### HPP / COGS (Kelola → 💰 HPP)
 
-Behind the Kelola PIN, a POS | HPP switch opens `components/hpp/HppPanel.tsx`: Menu & Margin, Bahan Baku, Simulator Belanja (marketplace voucher), Stok Bahan (fast/slow-moving restock). HPP is recipe-based: `hpp_menus` each have Panas/Dingin recipes in `hpp_recipe_items` (makanan: one recipe, stored as `hot`) built from `hpp_ingredients` (pack price ÷ pack qty = cost per unit); price history in `hpp_price_history`. Migrations 013 + 014. Separate from POS `menu_items`. Formulas in `lib/hpp.ts`; check with `node scripts/check-hpp.mjs`.
+Behind the Kelola PIN, a POS | HPP switch opens `components/hpp/HppPanel.tsx`: Menu & Margin, Standar & Overhead, Bahan Baku, Simulator Belanja (marketplace voucher), Stok Bahan (fast/slow-moving restock). Mirrors the owner's BUSSINESS.xlsx (sheets "HPP Minuman" + "Master Bahan & Overhead"): HPP = recipe ingredients (`hpp_recipe_items`, qty null = standard coffee grams) + standard sugar if `hpp_menus.add_sugar` + overhead per serve (sum of `hpp_ingredients` flagged `overhead` hot/cold/both, 1 unit per cup; none for makanan). Sachet sell price can follow the modal-bahan tier (`auto_price`); cold price null = hot + markup. Standards live in `settings.hpp_params` (JSON). Migrations 013–015. Separate from POS `menu_items`. Formulas in `lib/hpp.ts`; `node scripts/check-hpp.mjs` checks them against the spreadsheet's values.
 
 ### Order lifecycle
 

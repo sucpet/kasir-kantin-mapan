@@ -1,12 +1,12 @@
 'use client'
 import { useState } from 'react'
-import { Ingredient, IngredientCategory, INGREDIENT_CATEGORY, unitCost } from '@/lib/hpp'
+import { Ingredient, IngredientCategory, INGREDIENT_CATEGORY, OVERHEAD_LABEL, unitCost } from '@/lib/hpp'
 import type { HppData } from './HppPanel'
 import IngredientEditor from './IngredientEditor'
 import { MovingBadge, rpr, fmtQty } from './ui'
 
 export default function HppBahanTab(data: HppData) {
-  const { ingredients, recipe } = data
+  const { ingredients, recipe, params } = data
   const [editing, setEditing] = useState<Ingredient | 'new' | null>(null)
   const [q, setQ] = useState('')
 
@@ -44,7 +44,11 @@ export default function HppBahanTab(data: HppData) {
                       <MovingBadge moving={i.moving} />
                     </div>
                     <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)]">
-                      {rpr(i.pack_price)} / {fmtQty(i.pack_qty)} {i.unit} · {n ? `dipakai ${n} menu` : 'belum dipakai'}
+                      {rpr(i.pack_price)} / {fmtQty(i.pack_qty)} {i.unit} · {[
+                        i.overhead && `overhead ${OVERHEAD_LABEL[i.overhead].toLowerCase()}`,
+                        i.id === params.sugar_id && 'gula standar',
+                        n ? `dipakai ${n} menu` : (!i.overhead && i.id !== params.sugar_id ? 'belum dipakai' : ''),
+                      ].filter(Boolean).join(' · ')}
                     </div>
                   </div>
                   <div className="text-right tabular-nums">

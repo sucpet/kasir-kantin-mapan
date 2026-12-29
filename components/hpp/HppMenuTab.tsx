@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { HppMenu, MenuCategory, Serve, MENU_CATEGORY, menuRow, MenuRow } from '@/lib/hpp'
+import { HppMenu, MenuCategory, Serve, MENU_CATEGORY, menuRow, MenuRow, lineQty } from '@/lib/hpp'
 import type { HppData } from './HppPanel'
 import MenuEditor from './MenuEditor'
 import { Chip, rpr, pct, marginTone, fmtQty } from './ui'
@@ -9,7 +9,7 @@ type Filter = 'all' | MenuCategory
 type Sort = 'name' | 'margin' | 'profit'
 
 export default function HppMenuTab(data: HppData) {
-  const { menus, recipe, ingById } = data
+  const { menus, ingById, params } = data
   const [filter, setFilter] = useState<Filter>('all')
   const [serve, setServe] = useState<Serve>('hot')
   const [sort, setSort] = useState<Sort>('name')
@@ -17,7 +17,7 @@ export default function HppMenuTab(data: HppData) {
 
   const rows = menus
     .filter(m => filter === 'all' || m.category === filter)
-    .map(m => menuRow(m, serve, recipe, ingById))
+    .map(m => menuRow(m, serve, data))
     .filter((r): r is MenuRow => r !== null)
     .sort((a, b) =>
       sort === 'margin' ? (b.margin ?? -1) - (a.margin ?? -1)
@@ -88,14 +88,18 @@ export default function HppMenuTab(data: HppData) {
                 <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] truncate">
                   {r.lines.length === 0
                     ? <span className="text-[var(--color-danger)] font-semibold">⚠ Belum ada bahan baku</span>
-                    : r.lines.map(l => { const ing = ingById.get(l.ingredient_id); return ing ? `${ing.name} ${fmtQty(l.qty)} ${ing.unit}` : '?' }).join(' · ')}
+                    : [
+                        ...r.lines.map(l => { const ing = ingById.get(l.ingredient_id); return ing ? `${ing.name} ${fmtQty(lineQty(l, params))} ${ing.unit}` : '?' }),
+                        ...(r.sugar > 0 ? [`Gula ${fmtQty(params.sugar_g)} gr`] : []),
+                        ...(r.overhead > 0 ? [`OH ${serve === 'hot' ? 'panas' : 'dingin'}`] : []),
+                      ].join(' · ')}
                 </div>
               </div>
               <div className={`text-[length:calc(16px*var(--fs))] font-extrabold tabular-nums ${marginTone(r.margin)}`}>{pct(r.margin)}</div>
             </div>
             <div className="grid grid-cols-3 gap-2 mt-1.5 text-[length:calc(11px*var(--fs))] tabular-nums">
               <div><span className="text-[var(--color-muted)]">HPP </span><b>{rpr(r.cost)}</b></div>
-              <div><span className="text-[var(--color-muted)]">Jual </span><b>{r.sell ? rpr(r.sell) : '—'}</b></div>
+              <div><span className="text-[var(--color-muted)]">Jual </span><b>{r.sell ? rpr(r.sell) : '—'}</b>{r.menu.auto_price && serve === 'hot' && <span className="text-[var(--color-muted)]"> (tier)</span>}</div>
               <div><span className="text-[var(--color-muted)]">Profit </span><b>{r.profit === null ? '—' : rpr(r.profit)}</b></div>
             </div>
           </button>

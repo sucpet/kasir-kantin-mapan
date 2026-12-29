@@ -1,30 +1,29 @@
 'use client'
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Ingredient, HppMenu, RecipeItem, HppParams, DEFAULT_PARAMS, parseParams } from '@/lib/hpp'
+import { Ingredient, HppMenu, RecipeItem, HppParams, DEFAULT_PARAMS, parseParams, Ctx } from '@/lib/hpp'
 import HppMenuTab from './HppMenuTab'
 import HppBahanTab from './HppBahanTab'
+import HppStandarTab from './HppStandarTab'
 import HppBelanjaTab from './HppBelanjaTab'
 import HppStokTab from './HppStokTab'
 import { Chip } from './ui'
 
-type Sub = 'menu' | 'bahan' | 'belanja' | 'stok'
+type Sub = 'menu' | 'standar' | 'bahan' | 'belanja' | 'stok'
 
 const SUBS: { id: Sub; label: string }[] = [
   { id: 'menu', label: '📊 Menu & Margin' },
+  { id: 'standar', label: '📐 Standar & Overhead' },
   { id: 'bahan', label: '🥫 Bahan Baku' },
   { id: 'belanja', label: '🛒 Simulator Belanja' },
   { id: 'stok', label: '📦 Stok Bahan' },
 ]
 
-export interface HppData {
-  ingredients: Ingredient[]
-  ingById: Map<string, Ingredient>
+export interface HppData extends Ctx {
   menus: HppMenu[]
-  recipe: RecipeItem[]
-  params: HppParams
   reload: () => Promise<void>
   patchIngredient: (id: string, patch: Partial<Ingredient>) => Promise<boolean>
+  saveParams: (p: HppParams) => Promise<boolean>
   onToast: (msg: string) => void
 }
 
@@ -38,12 +37,13 @@ export default function HppPanel({ onToast }: { onToast: (msg: string) => void }
   const [missing, setMissing] = useState(false)
 
   const apply = useCallback(({ ing, men, rec, set }: Awaited<ReturnType<typeof fetchAll>>) => {
-    if (ing.error || men.error || rec.error) setMissing(true)
+    // kolom overhead datang dari migrasi 015
+    if (ing.error || men.error || rec.error || (ing.data?.length && !('overhead' in ing.data[0]))) setMissing(true)
     else {
       setMissing(false)
-      setIngredients((ing.data ?? []).map(i => ({ ...i, pack_price: Number(i.pack_price), pack_qty: Number(i.pack_qty) })))
+      setIngredients((ing.data ?? []).map(i => ({ ...i, pack_price: Number(i.pack_price), pack_qty: Number(i.pack_qty), retail_price: i.retail_price === null ? null : Number(i.retail_price) })))
       setMenus(men.data ?? [])
-      setRecipe((rec.data ?? []).map(r => ({ ...r, qty: Number(r.qty) })))
+      setRecipe((rec.data ?? []).map(r => ({ ...r, qty: r.qty === null ? null : Number(r.qty) })))
     }
     setParams(parseParams(set.data?.value))
     setLoading(false)
@@ -64,8 +64,15 @@ export default function HppPanel({ onToast }: { onToast: (msg: string) => void }
     return true
   }
 
+  async function saveParams(p: HppParams) {
+    const { error } = await supabase.from('settings').upsert({ key: 'hpp_params', value: JSON.stringify(p) })
+    if (error) { onToast('Gagal menyimpan standar'); return false }
+    setParams(p)
+    return true
+  }
+
   const ingById = new Map(ingredients.map(i => [i.id, i]))
-  const data: HppData = { ingredients, ingById, menus, recipe, params, reload, patchIngredient, onToast }
+  const data: HppData = { ingredients, ingById, menus, recipe, params, reload, patchIngredient, saveParams, onToast }
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
@@ -76,11 +83,12 @@ export default function HppPanel({ onToast }: { onToast: (msg: string) => void }
         <div className="text-center py-8 text-[var(--color-muted)] text-[length:calc(13px*var(--fs))]">Memuat...</div>
       ) : missing ? (
         <div className="p-6 text-center text-[length:calc(13px*var(--fs))] text-[var(--color-muted)]">
-          Tabel HPP belum lengkap. Jalankan <b>supabase/migrations/014_hpp_recipes.sql</b> di Supabase SQL Editor, lalu muat ulang.
+          Tabel HPP belum lengkap. Jalankan <b>supabase/migrations/015_hpp_master.sql</b> di Supabase SQL Editor, lalu muat ulang.
         </div>
       ) : (
         <div className="flex-1 overflow-hidden flex flex-col">
           {sub === 'menu' && <HppMenuTab {...data} />}
+          {sub === 'standar' && <HppStandarTab {...data} />}
           {sub === 'bahan' && <HppBahanTab {...data} />}
           {sub === 'belanja' && <HppBelanjaTab {...data} />}
           {sub === 'stok' && <HppStokTab {...data} />}

@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
-import { Ingredient, IngredientCategory, Unit, PriceHistory, INGREDIENT_CATEGORY, UNITS, unitCost, serveLabel } from '@/lib/hpp'
+import { Ingredient, IngredientCategory, Unit, Overhead, PriceHistory, INGREDIENT_CATEGORY, OVERHEAD_LABEL, UNITS, unitCost, serveLabel, lineQty } from '@/lib/hpp'
 import Modal from '@/components/Modal'
 import ConfirmModal from '@/components/ConfirmModal'
 import type { HppData } from './HppPanel'
@@ -12,13 +12,15 @@ interface Props extends HppData { ingredient: Ingredient | null; onClose: () => 
 const str = (n: number | null | undefined) => n === null || n === undefined ? '' : String(n)
 const defaultUnit: Record<IngredientCategory, Unit> = { kopi: 'gr', sachet: 'sachet', makanan: 'pcs', pelengkap: 'pcs' }
 
-export default function IngredientEditor({ ingredient, menus, recipe, reload, onToast, onClose }: Props) {
+export default function IngredientEditor({ ingredient, menus, recipe, params, reload, onToast, onClose }: Props) {
   const [form, setForm] = useState({
     name: ingredient?.name ?? '',
     category: (ingredient?.category ?? 'sachet') as IngredientCategory,
     unit: (ingredient?.unit ?? 'sachet') as Unit,
     pack_price: str(ingredient?.pack_price),
     pack_qty: str(ingredient?.pack_qty ?? 10),
+    retail_price: str(ingredient?.retail_price),
+    overhead: (ingredient?.overhead ?? '') as Overhead | '',
     moving: ingredient?.moving ?? '',
     note: ingredient?.note ?? '',
   })
@@ -46,6 +48,8 @@ export default function IngredientEditor({ ingredient, menus, recipe, reload, on
     if (pack_price === null || !pack_qty) { onToast('Harga & isi kemasan wajib diisi'); return }
     const row = {
       name: form.name.trim(), category: form.category, unit: form.unit, pack_price, pack_qty,
+      retail_price: num(form.retail_price),
+      overhead: form.overhead === '' ? null : form.overhead,
       moving: form.moving === '' ? null : form.moving,
       note: form.note.trim() || null,
     }
@@ -120,9 +124,28 @@ export default function IngredientEditor({ ingredient, menus, recipe, reload, on
           </select>
         </Field>
       </div>
-      <div className="rounded-xl bg-[var(--color-surface2)] border border-[var(--color-border)] p-2.5 mb-3 text-[length:calc(12px*var(--fs))] tabular-nums flex justify-between">
-        <span className="text-[var(--color-muted)]">Biaya per {form.unit}</span>
-        <b>Rp {perUnit.toLocaleString('id-ID', { maximumFractionDigits: 2 })}</b>
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Harga eceran / kemasan" hint="Pembanding (opsional)">
+          <input inputMode="decimal" value={form.retail_price} onChange={set('retail_price')} placeholder="—" className={inputCls} />
+        </Field>
+        <Field label="Peruntukan overhead" hint="1 unit per cup, otomatis">
+          <select value={form.overhead} onChange={set('overhead')} className={`${inputCls} bg-white`}>
+            <option value="">— Bukan overhead</option>
+            {(Object.keys(OVERHEAD_LABEL) as Overhead[]).map(o => <option key={o} value={o}>{OVERHEAD_LABEL[o]}</option>)}
+          </select>
+        </Field>
+      </div>
+      <div className="rounded-xl bg-[var(--color-surface2)] border border-[var(--color-border)] p-2.5 mb-3 text-[length:calc(12px*var(--fs))] tabular-nums">
+        <div className="flex justify-between">
+          <span className="text-[var(--color-muted)]">Biaya per {form.unit}</span>
+          <b>Rp {perUnit.toLocaleString('id-ID', { maximumFractionDigits: 2 })}</b>
+        </div>
+        {num(form.retail_price) !== null && num(form.pack_price) !== null && num(form.retail_price)! > 0 && (
+          <div className="flex justify-between text-[length:calc(11px*var(--fs))]">
+            <span className="text-[var(--color-muted)]">Hemat vs eceran {rpr(num(form.retail_price)!)}</span>
+            <span>{((1 - num(form.pack_price)! / num(form.retail_price)!) * 100).toFixed(1).replace('.', ',')}%</span>
+          </div>
+        )}
       </div>
 
       {ingredient && (
@@ -134,7 +157,7 @@ export default function IngredientEditor({ ingredient, menus, recipe, reload, on
             return m && (
               <div key={u.id ?? i} className="flex justify-between text-[length:calc(12px*var(--fs))] py-0.5">
                 <span>{m.name} <span className="text-[var(--color-muted)]">· {serveLabel(m, u.serve)}</span></span>
-                <span className="tabular-nums text-[var(--color-muted)]">{fmtQty(u.qty)} {form.unit} = <b className="text-[var(--color-text)]">{rpr(perUnit * u.qty)}</b></span>
+                <span className="tabular-nums text-[var(--color-muted)]">{fmtQty(lineQty(u, params))} {form.unit}{u.qty === null ? ' (std)' : ''} = <b className="text-[var(--color-text)]">{rpr(perUnit * lineQty(u, params))}</b></span>
               </div>
             )
           })}
