@@ -110,7 +110,9 @@ const ESC_INIT = [0x1B, 0x40, 0x1B, 0x74, 0x00]   // reset + code page PC437
 const BOLD_ON = [0x1B, 0x45, 0x01]
 const BOLD_OFF = [0x1B, 0x45, 0x00]
 const ALIGN = (n: 0 | 1) => [0x1B, 0x61, n]        // 0 kiri, 1 tengah
-const FEED_CUT = [0x0A, 0x0A, 0x0A, 0x0A, 0x1D, 0x56, 0x42, 0x00]
+// Maju 3 baris agar baris terakhir lewat gerigi sobek. Tanpa perintah potong (GS V):
+// printer tanpa pisau (mis. RPP02N) malah memajukan kertas jauh ke "posisi potong".
+const FEED_END = [0x1B, 0x64, 0x03]
 
 // Teks → byte ASCII (printer thermal tidak mengenal emoji/huruf non-ASCII)
 function ascii(s: string): number[] {
@@ -127,7 +129,7 @@ export function toEscPos(lines: ReceiptLine[], logo: number[] | null = null): Ui
     bytes.push(...ascii(receiptText([ln])), 0x0A)
     if (bold) bytes.push(...BOLD_OFF)
   }
-  bytes.push(...FEED_CUT)
+  bytes.push(...FEED_END)
   return new Uint8Array(bytes)
 }
 
