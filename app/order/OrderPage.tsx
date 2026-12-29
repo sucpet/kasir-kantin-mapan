@@ -48,8 +48,8 @@ const STAGE: Record<CustomerStage, { icon: string; title: string; sub: string; b
   cooking: {
     icon: '🍳', title: 'Sedang Dibuat...', badge: '🍳 Sedang dibuat',
     sub: 'Pembayaran sudah diterima',
-    box: 'bg-[var(--color-info-light)] border-[var(--color-info)]', text: 'text-[var(--color-info)]',
-    pill: 'bg-[var(--color-info-light)] text-[var(--color-info)]',
+    box: 'bg-[var(--color-info-light)] border-[var(--color-info)]', text: 'text-[var(--color-info-text)]',
+    pill: 'bg-[var(--color-info-light)] text-[var(--color-info-text)]',
   },
   ready: {
     icon: '🎉', title: 'Pesanan Siap! Silakan Diambil', badge: '✅ Selesai',

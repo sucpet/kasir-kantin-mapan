@@ -165,7 +165,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
         {printerName ? (
           <div className="flex items-center gap-2 mb-3">
             <div className={`flex-1 rounded-lg px-3 py-2 border ${mockPrinter ? 'bg-[var(--color-info-light)] border-[var(--color-info)]' : 'bg-[var(--color-success-light)] border-[var(--color-success)]'}`}>
-              <div className={`text-[length:calc(11px*var(--fs))] font-bold ${mockPrinter ? 'text-[var(--color-info)]' : 'text-[var(--color-success-text)]'}`}>
+              <div className={`text-[length:calc(11px*var(--fs))] font-bold ${mockPrinter ? 'text-[var(--color-info-text)]' : 'text-[var(--color-success-text)]'}`}>
                 {mockPrinter ? '🧪 Mode Test' : '✓ Terhubung'}
               </div>
               <div className="text-[length:calc(12px*var(--fs))] font-semibold text-[var(--color-text)] truncate">{printerName}</div>

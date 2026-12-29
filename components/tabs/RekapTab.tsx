@@ -150,7 +150,7 @@ export default function RekapTab() {
                     {rp(o.total)}
                   </div>
                   {o.source === 'customer' && (o.status === 'paid' || o.status === 'done') && (
-                    <div className="text-[length:calc(10px*var(--fs))] text-[var(--color-info)] tabular-nums mt-0.5">
+                    <div className="text-[length:calc(10px*var(--fs))] text-[var(--color-info-text)] tabular-nums mt-0.5">
                       📱 QRIS {rp(o.total + o.points_to_earn)}
                       {o.pending_redeem > 0 && ` · −${rp(o.pending_redeem)} poin`}
                     </div>

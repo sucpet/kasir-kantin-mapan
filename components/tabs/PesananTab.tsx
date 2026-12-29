@@ -200,7 +200,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
               : <span className="text-[var(--color-accent)]">⏳ Cek pembayaran QRIS {rp(qrisAmount(order))}</span>
           ) : (
             <>
-              <span className={served ? 'text-[var(--color-success)]' : 'text-[var(--color-info)]'}>
+              <span className={served ? 'text-[var(--color-success)]' : 'text-[var(--color-info-text)]'}>
                 {served ? '✅ Sudah disajikan' : '🍳 Sedang disiapkan'}
               </span>
               <span className="text-[var(--color-muted)]">·</span>
@@ -298,8 +298,8 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
           <h2 className="text-[length:calc(18px*var(--fs))] font-extrabold text-center">🔍 Cek Pembayaran QRIS</h2>
           <p className="text-center text-[length:calc(14px*var(--fs))] font-bold text-[var(--color-muted)] mb-3">{orderLabel(checkOrder)}</p>
           <div className="bg-[var(--color-info-light)] border border-[var(--color-info)] rounded-xl p-4 mb-3 text-center">
-            <div className="text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-info)]">Cari nominal ini di histori QRIS</div>
-            <div className="text-[length:calc(28px*var(--fs))] font-extrabold tabular-nums text-[var(--color-info)]">{rp(qrisAmount(checkOrder))}</div>
+            <div className="text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-info-text)]">Cari nominal ini di histori QRIS</div>
+            <div className="text-[length:calc(28px*var(--fs))] font-extrabold tabular-nums text-[var(--color-info-text)]">{rp(qrisAmount(checkOrder))}</div>
           </div>
           {checkOrder.pending_redeem > 0 && (
             <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)] text-center mb-3">Termasuk potongan poin {rp(checkOrder.pending_redeem)}</p>
