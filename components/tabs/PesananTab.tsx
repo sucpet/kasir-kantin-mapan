@@ -82,7 +82,8 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
     setChecking(false)
     if (error) { onToast('Gagal menyimpan. Coba lagi.'); return }
     setCheckOrder(null)
-    handlePaid({ ...order, status: 'paid', paid_amount: paidAmount, payment_method: 'QRIS', payment_issue_at: null })
+    // Self-order: struk untuk dapur → langsung dicetak tanpa ditanya
+    handlePaid({ ...order, status: 'paid', paid_amount: paidAmount, payment_method: 'QRIS', payment_issue_at: null }, true)
   }
 
   async function flagNotReceived(order: Order) {
@@ -99,12 +100,13 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
     fetchOrders()
   }
 
-  function handlePaid(paid: Order) {
+  function handlePaid(paid: Order, autoPrint = false) {
     setPayOrder(null)
     onToast(`${orderLabel(paid)} lunas ✓`)
     fetchOrders()
     onOrderSettled()
-    setAskPrint(paid)
+    if (autoPrint) doPrint(paid)
+    else setAskPrint(paid)   // bayar di kasir: tanya dulu, struk untuk pembeli
   }
 
   const receiptOf = (o: Order) => receiptLines(o)
