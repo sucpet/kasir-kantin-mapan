@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase'
 import Modal from '@/components/Modal'
 import { isConnected, getDeviceName, connectPrinter, disconnectPrinter, onPrinterChange, isMockMode, savedPrinterName, canAutoReconnect, lastPrinterError } from '@/lib/printer'
 import { getLogoUrl, setLogoUrl } from '@/lib/receiptLogo'
-import { notificationPermission, requestNotificationPermission, playOrderChime, showOrderNotification } from '@/lib/notify'
+import { notificationPermission, requestNotificationPermission, playOrderChime, showOrderNotification, getOrderSound, setOrderSound, fileToDataUrl, MAX_SOUND_BYTES } from '@/lib/notify'
 
 interface Props {
   onClose: () => void
@@ -24,6 +24,8 @@ export default function SettingsModal({ onClose, onToast }: Props) {
   const [logoBusy, setLogoBusy] = useState(false)
   const [savedName, setSavedName] = useState<string | null>(null)
   const [notifPerm, setNotifPerm] = useState<string>('default')
+  const [customSound, setCustomSound] = useState(false)
+  const [soundBusy, setSoundBusy] = useState(false)
 
   useEffect(() => {
     supabase
@@ -38,6 +40,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
     if (isConnected()) setPrinterName(getDeviceName())
     setSavedName(savedPrinterName())
     setNotifPerm(notificationPermission())
+    getOrderSound().then(u => setCustomSound(!!u))
     return onPrinterChange(name => {
       if (!isMockMode()) setPrinterName(name)
       setSavedName(savedPrinterName())
@@ -124,6 +127,27 @@ export default function SettingsModal({ onClose, onToast }: Props) {
     playOrderChime()
     showOrderNotification('🛎️ Tes pesanan baru', 'Begini notifikasi saat pesanan dari HP pelanggan masuk')
     if (perm === 'denied') onToast('Notifikasi diblokir browser — izinkan lewat ikon gembok di address bar')
+  }
+
+  // Rekaman suara sendiri untuk pesanan baru (disimpan sebagai data di pengaturan, maks 1 MB)
+  async function pickSound(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    if (file.size > MAX_SOUND_BYTES) { onToast('Rekaman terlalu besar (maks 1 MB). Pakai rekaman yang lebih pendek.'); return }
+    setSoundBusy(true)
+    try {
+      if (await setOrderSound(await fileToDataUrl(file))) {
+        setCustomSound(true)
+        onToast('Suara pesanan baru disimpan')
+        playOrderChime()
+      } else onToast('Gagal menyimpan suara')
+    } catch { onToast('File suara tidak bisa dibaca') }
+    setSoundBusy(false)
+  }
+
+  async function useDefaultSound() {
+    if (await setOrderSound(null)) { setCustomSound(false); onToast('Kembali ke bunyi bawaan'); playOrderChime() }
   }
 
   async function resetPin() {
@@ -293,6 +317,26 @@ export default function SettingsModal({ onClose, onToast }: Props) {
           className="w-full py-2.5 rounded-lg text-[length:calc(12px*var(--fs))] font-bold border-[1.5px] border-[var(--color-primary)] text-[var(--color-primary)]">
           🔊 Izinkan & tes suara
         </button>
+        <div className="mt-3 pt-3 border-t border-[var(--color-border)]">
+          <div className="text-[length:calc(12px*var(--fs))] font-bold mb-1">
+            Bunyi: <span className="text-[var(--color-primary)]">{customSound ? 'rekaman sendiri' : 'bawaan (ding-dong)'}</span>
+          </div>
+          <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] mb-2">
+            Rekam suara di HP (mis. Voice Memo / Perekam Suara), lalu pilih filenya. Maks 1 MB (±10–30 detik).
+          </div>
+          <div className="flex gap-2">
+            <label className={`flex-1 py-2.5 text-[length:calc(12px*var(--fs))] font-bold text-center border-[1.5px] border-[var(--color-primary)] text-[var(--color-primary)] rounded-lg cursor-pointer ${soundBusy ? 'opacity-50 pointer-events-none' : ''}`}>
+              {soundBusy ? 'Menyimpan...' : customSound ? '🔄 Ganti rekaman' : '🎙️ Pilih rekaman suara'}
+              <input type="file" accept="audio/*" className="hidden" onChange={pickSound} />
+            </label>
+            {customSound && (
+              <button onClick={useDefaultSound}
+                className="px-3 py-2.5 text-[length:calc(12px*var(--fs))] font-bold border border-[var(--color-border)] text-[var(--color-muted)] rounded-lg">
+                Pakai bawaan
+              </button>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Reset PIN pelanggan */}
