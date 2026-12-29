@@ -21,7 +21,7 @@ export default function HppBahanTab(data: HppData) {
         <input value={q} onChange={e => setQ(e.target.value)} placeholder="🔍 Cari bahan baku…"
           className="flex-1 px-3 py-1.5 border-[1.5px] border-[var(--color-border)] rounded-lg text-[length:calc(13px*var(--fs))] outline-none focus:border-[var(--color-primary)] bg-transparent" />
         <button onClick={() => setEditing('new')}
-          className="px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-white text-[length:calc(12px*var(--fs))] font-bold whitespace-nowrap">
+          className="px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(12px*var(--fs))] font-bold whitespace-nowrap">
           + Bahan
         </button>
       </div>

@@ -180,7 +180,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
               onClick={() => setActiveCat(c)}
               className={`px-3.5 py-1.5 rounded-full text-[length:calc(12px*var(--fs))] font-semibold whitespace-nowrap flex-shrink-0 border-[1.5px] transition-all
                 ${activeCat === c
-                  ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white'
+                  ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]'
                   : 'bg-white border-[var(--color-border)] text-[var(--color-muted)] hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]'
                 }`}
             >
@@ -292,7 +292,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
                 onClick={() => { setDiningType(opt.id); setDiningError(false) }}
                 className={`px-2 py-3 rounded-xl text-[length:calc(13px*var(--fs))] font-extrabold border-2 transition-all leading-tight
                   ${diningType === opt.id
-                    ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white'
+                    ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]'
                     : diningError
                     ? 'bg-[var(--color-danger-light)] border-[var(--color-danger)] text-[var(--color-text)]'
                     : 'bg-[var(--color-surface2)] border-[var(--color-border)] text-[var(--color-text)]'
@@ -332,7 +332,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
                     onClick={() => setPendingOpts(prev => togglePick(prev, group, choice))}
                     className={`px-3.5 py-2 rounded-lg text-[length:calc(13px*var(--fs))] font-semibold border-[1.5px] transition-all
                       ${pendingOpts[group.name]?.includes(choice)
-                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white'
+                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]'
                         : 'bg-white border-[var(--color-border)] text-[var(--color-text)] hover:border-[var(--color-primary)]'
                       }`}
                   >
@@ -345,7 +345,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
           <button
             onClick={() => { doAddToCart(optionItem, pendingOpts); setOptionItem(null) }}
             disabled={!allOptsSelected}
-            className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold bg-[var(--color-primary)] text-white mb-1.5 disabled:opacity-40 hover:bg-[var(--color-primary-mid)] transition-colors"
+            className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] mb-1.5 disabled:opacity-40 hover:bg-[var(--color-primary-mid)] transition-colors"
           >
             ➕ Tambah ke Pesanan
           </button>

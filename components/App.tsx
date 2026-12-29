@@ -24,26 +24,9 @@ export default function App() {
   const [refreshKey, setRefreshKey] = useState(0)
   const [time, setTime] = useState('')
   const [userEmail, setUserEmail] = useState('')
-  const [isLight, setIsLight] = useState(false)
   const [showKelola, setShowKelola] = useState(false)
   const [newOrderAlert, setNewOrderAlert] = useState<Order | null>(null)
   const { show: toast, node: toastNode } = useToast()
-
-  useEffect(() => {
-    setIsLight(document.documentElement.classList.contains('light'))
-  }, [])
-
-  function toggleTheme() {
-    const next = !isLight
-    setIsLight(next)
-    if (next) {
-      document.documentElement.classList.add('light')
-      localStorage.setItem('theme', 'light')
-    } else {
-      document.documentElement.classList.remove('light')
-      localStorage.setItem('theme', 'dark')
-    }
-  }
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -107,7 +90,7 @@ export default function App() {
   return (
     <div className="flex flex-col h-full max-w-[1024px] mx-auto bg-[var(--color-bg)]">
       {/* Header */}
-      <header className="bg-[var(--color-primary)] text-white px-4 py-2.5 flex items-center justify-between flex-shrink-0">
+      <header className="bg-[var(--color-brand)] text-white px-4 py-2.5 flex items-center justify-between flex-shrink-0">
         <div>
           <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Point of Sale</div>
           <div className="text-[length:calc(16px*var(--fs))] font-extrabold tracking-tight leading-tight">Kantin Mapan</div>
@@ -161,8 +144,6 @@ export default function App() {
         <KelolaPanel
           onClose={() => setShowKelola(false)}
           onToast={toast}
-          isLight={isLight}
-          onToggleTheme={toggleTheme}
           onLogout={handleLogout}
         />
       )}
@@ -191,7 +172,7 @@ export default function App() {
             </div>
             <button
               onClick={() => { setNewOrderAlert(null); setShowKelola(false); setTab('pesanan') }}
-              className="w-full py-2.5 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(13px*var(--fs))] font-bold mb-2 hover:opacity-90 transition-opacity">
+              className="w-full py-2.5 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(13px*var(--fs))] font-bold mb-2 hover:opacity-90 transition-opacity">
               📋 Lihat di Antrian
             </button>
             <button

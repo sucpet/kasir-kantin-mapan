@@ -13,65 +13,41 @@
   --text-5xl: calc(3rem * var(--fs));
 }
 
-/* === BASE THEME = DARK MODE === */
+/* === TEMA (gelap saja) — palet dari emblem "Kantin MaPan 58" === */
 @theme inline {
-  /* Brand */
-  --color-primary: #3D8060;
-  --color-primary-mid: #4D9872;
-  --color-primary-light: #192A1F;
+  /* Merek: merah emblem, untuk header */
+  --color-brand: #B00909;
 
-  /* Accent */
-  --color-accent: #E07B2A;
-  --color-accent-light: #2B1C0D;
+  /* Aksi utama: emas emblem, teks di atasnya gelap */
+  --color-primary: #F3AA5B;
+  --color-primary-mid: #F7BD7B;
+  --color-primary-light: #3A2414;
+  --color-on-primary: #2A1204;
+
+  /* Aksen: oranye uap emblem */
+  --color-accent: #E8893A;
+  --color-accent-light: #36200F;
 
   /* Status */
   --color-success: #35A468;
-  --color-success-light: #122419;
-  --color-danger: #D45C45;
-  --color-danger-light: #2A1510;
-  --color-info: #5B9BD5;
-  --color-info-light: #132035;
+  --color-success-light: #13241A;
+  --color-danger: #E0533A;
+  --color-danger-light: #3A1610;
+  --color-info: #4FA3B0;
+  --color-info-light: #10282C;
 
-  /* Surfaces */
-  --color-bg: #111A13;
-  --color-surface: #1B2420;
-  --color-surface2: #222D26;
-  --color-border: #2D3E30;
-  --color-border-lt: #253028;
+  /* Permukaan: marun sangat gelap */
+  --color-bg: #1C0E0C;
+  --color-surface: #2A1815;
+  --color-surface2: #33201B;
+  --color-border: #4A2E27;
+  --color-border-lt: #3B241F;
 
-  /* Text */
-  --color-text: #C8DDD0;
-  --color-muted: #7A9082;
-  --color-success-text: #3DBD78;
-  --color-accent-text: #F0A855;
-}
-
-/* === LIGHT MODE OVERRIDE === */
-html.light {
-  --color-primary: #2A5D48;
-  --color-primary-mid: #3A7A60;
-  --color-primary-light: #E3EFE8;
-
-  --color-accent: #E07B2A;
-  --color-accent-light: #FDF0E5;
-
-  --color-success: #277A4F;
-  --color-success-light: #DFF2E9;
-  --color-danger: #C44B35;
-  --color-danger-light: #FAEAE6;
-  --color-info: #1D6FEB;
-  --color-info-light: #DBEAFE;
-
-  --color-bg: #F0EEE9;
-  --color-surface: #FFFFFF;
-  --color-surface2: #F7F5F1;
-  --color-border: #DAD8D2;
-  --color-border-lt: #ECEAE5;
-
-  --color-text: #1C2420;
-  --color-muted: #6A716B;
-  --color-success-text: #185c32;
-  --color-accent-text: #8a4a00;
+  /* Teks: krem emblem */
+  --color-text: #FDF2D6;
+  --color-muted: #BFA88E;
+  --color-success-text: #4CC985;
+  --color-accent-text: #F3AA5B;
 }
 
 /* === RESET === */
@@ -102,7 +78,7 @@ input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 
 /* === DARK MODE: override bg-white → surface === */
-html:not(.light) .bg-white {
+.bg-white {
   background-color: var(--color-surface) !important;
 }
 
@@ -111,26 +87,23 @@ select:not([multiple]) {
   appearance: none;
   -webkit-appearance: none;
   padding-right: 2.25rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236A716B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23BFA88E' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.85rem center;
   background-size: 12px;
 }
-html:not(.light) select:not([multiple]) {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237A9082' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-}
 
 /* === DARK MODE: inputs & selects === */
-html:not(.light) input,
-html:not(.light) select,
-html:not(.light) textarea {
+input,
+select,
+textarea {
   background-color: var(--color-surface2) !important;
   color: var(--color-text) !important;
   color-scheme: dark;
 }
 
-html:not(.light) input::placeholder,
-html:not(.light) textarea::placeholder {
+input::placeholder,
+textarea::placeholder {
   color: var(--color-muted) !important;
   opacity: 1;
 }

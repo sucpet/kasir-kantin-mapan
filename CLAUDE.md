@@ -40,7 +40,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=
 
 ### HPP / COGS (Kelola → 💰 HPP)
 
-Behind the Kelola PIN, a POS | HPP switch opens `components/hpp/HppPanel.tsx`: Menu & Margin, Standar & Overhead, Bahan Baku, Simulator Belanja (marketplace voucher), Stok Bahan (fast/slow-moving restock). Mirrors the owner's BUSSINESS.xlsx (sheets "HPP Minuman" + "Master Bahan & Overhead"): HPP = recipe ingredients (`hpp_recipe_items`, qty null = standard coffee grams) + standard sugar if `hpp_menus.add_sugar` + overhead per serve (sum of `hpp_ingredients` flagged `overhead` hot/cold/both, 1 unit per cup; none for makanan). Sachet sell price can follow the modal-bahan tier (`auto_price`); cold price null = hot + markup. Standards live in `settings.hpp_params` (JSON). Migrations 013–015. Separate from POS `menu_items`. Formulas in `lib/hpp.ts`; `node scripts/check-hpp.mjs` checks them against the spreadsheet's values.
+Behind the Kelola PIN, `components/KelolaPanel.tsx` shows a home screen of big tiles (Penjualan, Stok Menu, Daftar Menu, Harga Bahan, Untung per Menu, Lainnya); "Lainnya" holds Takaran & Biaya Tetap, Simulator Belanja, Stok Bahan, settings, QR, PIN, logout. HPP screens render `components/hpp/HppPanel.tsx` with a `view` prop (menu, standar, bahan, belanja, stok). Mirrors the owner's BUSSINESS.xlsx (sheets "HPP Minuman" + "Master Bahan & Overhead"): HPP = recipe ingredients (`hpp_recipe_items`, qty null = standard coffee grams) + standard sugar if `hpp_menus.add_sugar` + overhead per serve (sum of `hpp_ingredients` flagged `overhead` hot/cold/both, 1 unit per cup; none for makanan). Sachet sell price can follow the modal-bahan tier (`auto_price`); cold price null = hot + markup. Standards live in `settings.hpp_params` (JSON). Migrations 013–015. Separate from POS `menu_items`. Formulas in `lib/hpp.ts`; `node scripts/check-hpp.mjs` checks them against the spreadsheet's values.
 
 ### Order lifecycle
 
@@ -70,7 +70,7 @@ Auto-print on order creation is controlled by `localStorage.auto_print = 'true'`
 
 ### Theming
 
-CSS custom properties are defined in `app/globals.css`. Dark mode is the default; `html.light` class switches to light mode. The theme class is applied before first paint via an inline script in `app/layout.tsx` to prevent flash. Saved to `localStorage.theme`.
+CSS custom properties are defined in `app/globals.css`. Dark only (no light mode, no toggle); palette comes from the "Kantin MaPan 58" emblem: `--color-brand` red for headers, `--color-primary` gold for action buttons with `--color-on-primary` (dark) text on top — never `text-white` on primary. Users are the owner's parents (born 1969/1971): keep text large, labels in plain Indonesian, few choices per screen.
 
 Always use CSS variables (e.g. `var(--color-primary)`) for colors — never raw hex values in component JSX.
 

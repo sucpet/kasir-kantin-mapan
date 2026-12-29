@@ -80,7 +80,7 @@ function QtyInput({ value, onChange, min = 0 }: { value: number; onChange: (n: n
         onBlur={() => setDraft(null)}
         className="w-[calc(40px*var(--fs))] py-1 text-center rounded-lg border-[1.5px] border-[var(--color-border)] bg-transparent text-[length:calc(14px*var(--fs))] font-extrabold tabular-nums text-[var(--color-text)] outline-none focus:border-[var(--color-primary)]" />
       <button type="button" aria-label="Tambah" onClick={() => onChange(value + 1)}
-        className={`${btn} text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white`}>
+        className={`${btn} text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)]`}>
         <Plus size={11} className="size-[calc(11px*var(--fs))]" strokeWidth={3} />
       </button>
     </div>
@@ -519,7 +519,7 @@ export default function OrderPage() {
   }
 
   const authHeader = (
-    <header className="bg-[var(--color-primary)] text-white px-4 py-3 flex-shrink-0">
+    <header className="bg-[var(--color-brand)] text-white px-4 py-3 flex-shrink-0">
       <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Pesan Mandiri</div>
       <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kantin Mapan</div>
     </header>
@@ -556,7 +556,7 @@ export default function OrderPage() {
             <button
               onClick={handleLogin}
               disabled={authLoading || loginPhone.length < 5}
-              className="w-full py-3.5 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(15px*var(--fs))] font-bold mb-3 disabled:opacity-40"
+              className="w-full py-3.5 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(15px*var(--fs))] font-bold mb-3 disabled:opacity-40"
             >
               {authLoading ? 'Mencari...' : 'Masuk'}
             </button>
@@ -625,7 +625,7 @@ export default function OrderPage() {
             <button
               onClick={handlePin}
               disabled={authLoading || pin.length !== 6 || (creating && pinConfirm.length !== 6)}
-              className="w-full py-3.5 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(15px*var(--fs))] font-bold mb-3 disabled:opacity-40"
+              className="w-full py-3.5 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(15px*var(--fs))] font-bold mb-3 disabled:opacity-40"
             >
               {authLoading ? 'Memeriksa...' : creating ? 'Simpan PIN & Masuk' : 'Masuk'}
             </button>
@@ -698,7 +698,7 @@ export default function OrderPage() {
             <button
               onClick={handleRegister}
               disabled={authLoading}
-              className="w-full py-3.5 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(15px*var(--fs))] font-bold mb-3 disabled:opacity-40"
+              className="w-full py-3.5 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(15px*var(--fs))] font-bold mb-3 disabled:opacity-40"
             >
               {authLoading ? 'Mendaftarkan...' : 'Daftar'}
             </button>
@@ -720,7 +720,7 @@ export default function OrderPage() {
   if (submitted) {
     return (
       <main className="flex flex-col min-h-screen bg-[var(--color-bg)]">
-        <header className="bg-[var(--color-primary)] text-white px-4 py-3 flex-shrink-0">
+        <header className="bg-[var(--color-brand)] text-white px-4 py-3 flex-shrink-0">
           <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Pesan Mandiri</div>
           <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kantin Mapan</div>
         </header>
@@ -845,7 +845,7 @@ export default function OrderPage() {
             )}
             <button
               onClick={() => { setSubmitted(false); setCustomerName(customer?.name ?? ''); setRedeemAmt(0); setOrderId(null); setProgress(NEW_PROGRESS); setActiveTab('menu') }}
-              className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(13px*var(--fs))] font-bold mb-2"
+              className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(13px*var(--fs))] font-bold mb-2"
             >
               🍽️ Pesan Lagi
             </button>
@@ -864,7 +864,7 @@ export default function OrderPage() {
   return (
     <main className="flex flex-col min-h-screen bg-[var(--color-bg)]">
       {/* Header */}
-      <header className="bg-[var(--color-primary)] text-white px-4 py-3 flex-shrink-0">
+      <header className="bg-[var(--color-brand)] text-white px-4 py-3 flex-shrink-0">
         <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Pesan Mandiri</div>
         <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kantin Mapan</div>
       </header>
@@ -915,7 +915,7 @@ export default function OrderPage() {
             <button key={c} onClick={() => setActiveCat(c)}
               className={`px-3 py-1.5 rounded-full text-[length:calc(12px*var(--fs))] font-semibold whitespace-nowrap border-[1.5px] flex-shrink-0 transition-all
                 ${activeCat === c
-                  ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white'
+                  ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]'
                   : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
               {c}
             </button>
@@ -949,7 +949,7 @@ export default function OrderPage() {
                   </div>
                 )}
                 {count > 0 && (
-                  <div className="absolute top-2 right-2 min-w-[calc(24px*var(--fs))] px-1.5 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-extrabold text-center bg-[var(--color-primary)] text-white shadow">
+                  <div className="absolute top-2 right-2 min-w-[calc(24px*var(--fs))] px-1.5 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-extrabold text-center bg-[var(--color-primary)] text-[var(--color-on-primary)] shadow">
                     {count}
                   </div>
                 )}
@@ -977,7 +977,7 @@ export default function OrderPage() {
                   </div>
                 ) : (
                   <button onClick={() => tapped(item)}
-                    className="w-full py-1.5 rounded-lg text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-primary)] text-white hover:opacity-90 transition-opacity">
+                    className="w-full py-1.5 rounded-lg text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:opacity-90 transition-opacity">
                     {count > 0 ? '+ Tambah Lagi' : '+ Tambah'}
                   </button>
                 )}
@@ -1069,7 +1069,7 @@ export default function OrderPage() {
       {cartCount > 0 && !showCart && (
         <div className="fixed bottom-4 left-0 right-0 px-4 z-40">
           <button onClick={() => setShowCart(true)}
-            className="w-full max-w-md mx-auto flex items-center justify-between bg-[var(--color-primary)] text-white rounded-xl px-5 py-3 shadow-xl">
+            className="w-full max-w-md mx-auto flex items-center justify-between bg-[var(--color-primary)] text-[var(--color-on-primary)] rounded-xl px-5 py-3 shadow-xl">
             <span className="text-[length:calc(13px*var(--fs))] font-bold flex items-center gap-2">
               🛒 <span className="bg-white/20 px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fs))]">{cartCount} item</span>
             </span>
@@ -1094,7 +1094,7 @@ export default function OrderPage() {
                       onClick={() => setPendingOpts(prev => togglePick(prev, opt, ch))}
                       className={`px-3 py-1.5 rounded-lg text-[length:calc(12px*var(--fs))] font-semibold border-[1.5px] transition-all
                         ${pendingOpts[opt.name]?.includes(ch)
-                          ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white'
+                          ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]'
                           : 'border-[var(--color-border)] text-[var(--color-text)]'}`}>
                       {ch}{opt.prices?.[ch] ? ` +${opt.prices[ch].toLocaleString('id-ID')}` : ''}
                     </button>
@@ -1112,7 +1112,7 @@ export default function OrderPage() {
             </div>
             <button onClick={saveSheet}
               disabled={!pickedComplete(optionItem.options ?? [], pendingOpts)}
-              className="w-full py-2.5 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(13px*var(--fs))] font-bold mb-2 disabled:opacity-40">
+              className="w-full py-2.5 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(13px*var(--fs))] font-bold mb-2 disabled:opacity-40">
               {editKey ? `✓ Simpan Perubahan · ${rp(pickedLine(optionItem, optionItem.options ?? [], pendingOpts).price * pendingQty)}` : `+ Tambah ${pendingQty} ke Keranjang · ${rp(pickedLine(optionItem, optionItem.options ?? [], pendingOpts).price * pendingQty)}`}
             </button>
             <button onClick={() => setOptionItem(null)}
@@ -1206,7 +1206,7 @@ export default function OrderPage() {
                   <button
                     type="button"
                     onClick={() => setRedeemAmt(Math.min(customer.points, total))}
-                    className="px-3 py-1.5 rounded-lg text-[length:calc(12px*var(--fs))] font-bold border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-white transition-colors"
+                    className="px-3 py-1.5 rounded-lg text-[length:calc(12px*var(--fs))] font-bold border border-[var(--color-primary)] text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)] transition-colors"
                   >
                     Pakai Semua
                   </button>
@@ -1227,7 +1227,7 @@ export default function OrderPage() {
                     onClick={() => { setDiningType(opt.id); setDiningError(false) }}
                     className={`py-2.5 rounded-xl text-[length:calc(13px*var(--fs))] font-bold border-[1.5px] transition-all
                       ${diningType === opt.id
-                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white'
+                        ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]'
                         : diningError
                         ? 'border-[var(--color-danger)] text-[var(--color-text)]'
                         : 'border-[var(--color-border)] text-[var(--color-text)]'
@@ -1254,7 +1254,7 @@ export default function OrderPage() {
               <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger)] font-semibold mb-2 text-center">{submitError}</p>
             )}
             <button onClick={submitOrder} disabled={loading}
-              className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(14px*var(--fs))] font-bold mb-2 disabled:opacity-50">
+              className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(14px*var(--fs))] font-bold mb-2 disabled:opacity-50">
               {loading ? 'Mengirim...' : `✅ Kirim Pesanan${safeRedeem > 0 ? ` — ${rp(netTotal)}` : ''}`}
             </button>
             <button onClick={() => { setShowCart(false); setSubmitError('') }}

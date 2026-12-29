@@ -39,7 +39,7 @@ export default function HppMenuTab(data: HppData) {
             <Chip key={c} on={filter === c} onClick={() => setFilter(c)}>{MENU_CATEGORY[c]}</Chip>)}
           <span className="flex-1" />
           <button onClick={() => setEditing('new')}
-            className="px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-white text-[length:calc(12px*var(--fs))] font-bold whitespace-nowrap">
+            className="px-3 py-1.5 rounded-lg bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(12px*var(--fs))] font-bold whitespace-nowrap">
             + Menu
           </button>
         </div>
@@ -47,7 +47,7 @@ export default function HppMenuTab(data: HppData) {
           <div className="flex rounded-full border-[1.5px] border-[var(--color-border)] overflow-hidden">
             {(['hot', 'cold'] as Serve[]).map(s => (
               <button key={s} onClick={() => setServe(s)}
-                className={`px-3.5 py-1 text-[length:calc(12px*var(--fs))] font-bold ${serve === s ? 'bg-[var(--color-primary)] text-white' : 'text-[var(--color-muted)]'}`}>
+                className={`px-3.5 py-1 text-[length:calc(12px*var(--fs))] font-bold ${serve === s ? 'bg-[var(--color-primary)] text-[var(--color-on-primary)]' : 'text-[var(--color-muted)]'}`}>
                 {s === 'hot' ? '☕ Panas / Porsi' : '🧊 Dingin'}
               </button>
             ))}

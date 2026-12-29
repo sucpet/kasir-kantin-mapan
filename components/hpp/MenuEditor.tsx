@@ -168,7 +168,7 @@ export default function MenuEditor({ menu, menus, recipe, ingredients, ingById, 
                   </select>
                   {canStd && (
                     <button onClick={() => setLine(s, l.key, { std: !l.std, qty: l.std ? String(params.coffee_g) : l.qty })} title="Takaran standar kopi"
-                      className={`px-1.5 py-1 rounded-md text-[length:calc(10px*var(--fs))] font-bold border ${std ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
+                      className={`px-1.5 py-1 rounded-md text-[length:calc(10px*var(--fs))] font-bold border ${std ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
                       Std
                     </button>
                   )}

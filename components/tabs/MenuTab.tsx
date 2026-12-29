@@ -159,7 +159,7 @@ export default function MenuTab({ onToast }: MenuTabProps) {
     <div className="flex flex-col flex-1 overflow-hidden">
       <div className="bg-white border-b border-[var(--color-border)] px-4 py-3 flex items-center justify-between flex-shrink-0">
         <span className="text-[length:calc(14px*var(--fs))] font-extrabold">Kelola Menu</span>
-        <button onClick={openNew} className="px-3 py-1.5 text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-primary)] text-white rounded-lg hover:bg-[var(--color-primary-mid)] transition-colors">
+        <button onClick={openNew} className="px-3 py-1.5 text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] rounded-lg hover:bg-[var(--color-primary-mid)] transition-colors">
           + Tambah Item
         </button>
       </div>
@@ -169,7 +169,7 @@ export default function MenuTab({ onToast }: MenuTabProps) {
           {['Semua', ...categories].map(c => (
             <button key={c} onClick={() => setActiveCat(c)}
               className={`px-3 py-1.5 rounded-full text-[length:calc(12px*var(--fs))] font-semibold whitespace-nowrap flex-shrink-0 border-[1.5px] transition-all
-                ${activeCat === c ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white' : 'bg-white border-[var(--color-border)] text-[var(--color-muted)]'}`}>
+                ${activeCat === c ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'bg-white border-[var(--color-border)] text-[var(--color-muted)]'}`}>
               {c}
             </button>
           ))}
@@ -333,7 +333,7 @@ export default function MenuTab({ onToast }: MenuTabProps) {
                     placeholder="+ Harga"
                     className="w-[calc(80px*var(--fs))] px-2.5 py-1.5 border-[1.5px] border-[var(--color-border)] rounded-lg text-[length:calc(12px*var(--fs))] outline-none focus:border-[var(--color-primary)] bg-white"
                   />
-                  <button onClick={() => addChoice(gi)} className="px-2.5 py-1.5 text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-primary)] text-white rounded-lg hover:bg-[var(--color-primary-mid)] transition-colors">
+                  <button onClick={() => addChoice(gi)} className="px-2.5 py-1.5 text-[length:calc(12px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] rounded-lg hover:bg-[var(--color-primary-mid)] transition-colors">
                     +
                   </button>
                 </div>
@@ -342,7 +342,7 @@ export default function MenuTab({ onToast }: MenuTabProps) {
           </div>
 
           <button onClick={saveItem} disabled={saving}
-            className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold bg-[var(--color-primary)] text-white mb-1.5 disabled:opacity-50 hover:bg-[var(--color-primary-mid)] transition-colors">
+            className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] mb-1.5 disabled:opacity-50 hover:bg-[var(--color-primary-mid)] transition-colors">
             {saving ? 'Menyimpan...' : '💾 Simpan'}
           </button>
           <button onClick={() => setShowEditor(false)}

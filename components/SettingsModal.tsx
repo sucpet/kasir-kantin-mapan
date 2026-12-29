@@ -242,7 +242,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
 
       {qrisFile && (
         <button onClick={save} disabled={saving}
-          className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold bg-[var(--color-primary)] text-white mb-1.5 disabled:opacity-50 hover:bg-[var(--color-primary-mid)] transition-colors">
+          className="w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] mb-1.5 disabled:opacity-50 hover:bg-[var(--color-primary-mid)] transition-colors">
           {saving ? 'Menyimpan...' : '💾 Simpan QRIS'}
         </button>
       )}

@@ -325,7 +325,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
           <pre className="font-mono text-[length:calc(11px*var(--fs))] leading-relaxed bg-[var(--color-surface2)] border border-dashed border-[var(--color-border)] rounded-lg p-3 overflow-x-auto whitespace-pre">
             {buildReceipt(receiptOrder)}
           </pre>
-          <button onClick={() => doPrint(receiptOrder)} className="w-full py-3 rounded-xl text-[length:calc(14px*var(--fs))] font-bold bg-[var(--color-primary)] text-white mt-3">
+          <button onClick={() => doPrint(receiptOrder)} className="w-full py-3 rounded-xl text-[length:calc(14px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] mt-3">
             🖨️ Print
           </button>
           <button onClick={() => setReceiptOrder(null)} className="w-full py-3 rounded-xl text-[length:calc(14px*var(--fs))] font-semibold bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] mt-1.5">

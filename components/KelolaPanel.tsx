@@ -6,16 +6,30 @@ import StokTab from './tabs/StokTab'
 import RekapTab from './tabs/RekapTab'
 import QRModal from './QRModal'
 import SettingsModal from './SettingsModal'
-import HppPanel from './hpp/HppPanel'
+import HppPanel, { HppView } from './hpp/HppPanel'
 
-type Sub = 'menu' | 'stok' | 'rekap'
-type Mode = 'pos' | 'hpp'
+type Screen = 'home' | 'lainnya' | 'rekap' | 'stok' | 'menu' | `hpp-${HppView}`
 
-const SUBS: { id: Sub; label: string }[] = [
-  { id: 'menu', label: '🍽️ Menu' },
-  { id: 'stok', label: '📦 Stok' },
-  { id: 'rekap', label: '📊 Rekap' },
+interface Tile { id: Screen; icon: string; label: string; hint: string }
+
+// Layar depan: yang dipakai sehari-hari, tombol besar dengan bahasa sehari-hari
+const HOME: Tile[] = [
+  { id: 'rekap', icon: '📊', label: 'Penjualan', hint: 'Hasil jualan hari ini' },
+  { id: 'stok', icon: '📦', label: 'Stok Menu', hint: 'Tandai habis / ada' },
+  { id: 'menu', icon: '🍽️', label: 'Daftar Menu', hint: 'Ubah menu & harga jual' },
+  { id: 'hpp-bahan', icon: '🛒', label: 'Harga Bahan', hint: 'Catat harga setelah belanja' },
+  { id: 'hpp-menu', icon: '💰', label: 'Untung per Menu', hint: 'Modal & untung tiap menu' },
+  { id: 'lainnya', icon: '⚙️', label: 'Lainnya', hint: 'Pengaturan & alat tambahan' },
 ]
+
+const MORE: Tile[] = [
+  { id: 'hpp-standar', icon: '📐', label: 'Takaran & Biaya Tetap', hint: 'Takaran kopi/gula, gelas, es, harga sachet' },
+  { id: 'hpp-belanja', icon: '🧮', label: 'Simulator Belanja', hint: 'Hitung voucher belanja online' },
+  { id: 'hpp-stok', icon: '🥫', label: 'Stok Bahan', hint: 'Bahan yang perlu dibeli lagi' },
+]
+
+const TITLE = Object.fromEntries([...HOME, ...MORE].map(t => [t.id, t.label])) as Record<Screen, string>
+TITLE.home = 'Kelola'
 
 // Mencegah salah tekan oleh pengguna kasir, bukan pengamanan dari penyerang
 async function sha256(s: string): Promise<string> {
@@ -26,20 +40,17 @@ async function sha256(s: string): Promise<string> {
 interface Props {
   onClose: () => void
   onToast: (msg: string) => void
-  isLight: boolean
-  onToggleTheme: () => void
   onLogout: () => void
 }
 
-export default function KelolaPanel({ onClose, onToast, isLight, onToggleTheme, onLogout }: Props) {
+export default function KelolaPanel({ onClose, onToast, onLogout }: Props) {
   const [pinHash, setPinHash] = useState<string | null | undefined>(undefined)
   const [unlocked, setUnlocked] = useState(false)
   const [changingPin, setChangingPin] = useState(false)
   const [pin, setPin] = useState('')
   const [pin2, setPin2] = useState('')
   const [error, setError] = useState('')
-  const [sub, setSub] = useState<Sub>('menu')
-  const [mode, setMode] = useState<Mode>('pos')
+  const [screen, setScreen] = useState<Screen>('home')
   const [showQR, setShowQR] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
 
@@ -86,25 +97,36 @@ export default function KelolaPanel({ onClose, onToast, isLight, onToggleTheme, 
     />
   )
 
-  const btn = 'px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 transition-colors text-[length:calc(13px*var(--fs))] font-semibold whitespace-nowrap'
+  const btn = 'px-4 py-2.5 rounded-xl bg-white/15 hover:bg-white/25 transition-colors text-[length:calc(14px*var(--fs))] font-bold whitespace-nowrap'
+  const back = screen === 'home' ? null : MORE.some(t => t.id === screen) ? 'lainnya' : 'home'
+
+  const tileGrid = (tiles: Tile[]) => (
+    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+      {tiles.map(t => (
+        <button key={t.id} onClick={() => setScreen(t.id)}
+          className="flex flex-col items-start text-left gap-1 p-4 min-h-[calc(120px*var(--fs))] rounded-2xl bg-[var(--color-surface)] border-[1.5px] border-[var(--color-border)] hover:border-[var(--color-primary)] active:scale-[0.98] transition-all">
+          <span className="text-[length:calc(30px*var(--fs))] leading-none mb-1">{t.icon}</span>
+          <span className="text-[length:calc(16px*var(--fs))] font-extrabold text-[var(--color-text)]">{t.label}</span>
+          <span className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)] leading-snug">{t.hint}</span>
+        </button>
+      ))}
+    </div>
+  )
+
+  const rowBtn = 'w-full flex items-center gap-3 px-4 py-3.5 rounded-xl bg-[var(--color-surface)] border-[1.5px] border-[var(--color-border)] text-left text-[length:calc(15px*var(--fs))] font-bold text-[var(--color-text)] hover:border-[var(--color-primary)] transition-colors'
 
   return (
     <div className="fixed inset-0 z-40 bg-[var(--color-bg)] flex justify-center">
       <div className="flex flex-col w-full max-w-[1024px] h-full">
-        <header className="bg-[var(--color-primary)] text-white px-4 py-2.5 flex items-center gap-3 flex-shrink-0">
-          <div className="text-[length:calc(16px*var(--fs))] font-extrabold">⚙️ Kelola</div>
-          {unlocked && (
-            <div className="flex rounded-lg bg-white/10 p-0.5">
-              {([['pos', '🧾 POS'], ['hpp', '💰 HPP']] as [Mode, string][]).map(([m, label]) => (
-                <button key={m} onClick={() => setMode(m)}
-                  className={`px-3.5 py-1.5 rounded-md text-[length:calc(13px*var(--fs))] font-bold transition-colors ${mode === m ? 'bg-white text-[var(--color-primary)]' : 'text-white/80 hover:text-white'}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
+        <header className="bg-[var(--color-brand)] text-white px-4 py-2.5 flex items-center gap-3 flex-shrink-0">
+          {unlocked && back ? (
+            <button onClick={() => setScreen(back)} className={btn}>← Kembali</button>
+          ) : null}
+          <div className="text-[length:calc(17px*var(--fs))] font-extrabold truncate">
+            {unlocked ? TITLE[screen] : 'Kelola'}
+          </div>
           <span className="flex-1" />
-          <button onClick={onClose} className={btn}>← Kembali ke Kasir</button>
+          {(!unlocked || screen === 'home') && <button onClick={onClose} className={btn}>✕ Tutup</button>}
         </header>
 
         {!unlocked ? (
@@ -123,45 +145,33 @@ export default function KelolaPanel({ onClose, onToast, isLight, onToggleTheme, 
                   {creating && pinInput(pin2, setPin2)}
                   {error && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-danger)] font-bold mb-2">{error}</p>}
                   <button onClick={submitPin} disabled={pin.length < 4 || (creating && pin2.length < 4)}
-                    className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(15px*var(--fs))] font-bold disabled:opacity-40">
+                    className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(15px*var(--fs))] font-bold disabled:opacity-40">
                     {creating ? 'Simpan PIN & Buka' : 'Buka'}
                   </button>
                 </>
               )}
             </div>
           </div>
-        ) : mode === 'hpp' ? (
-          <HppPanel onToast={onToast} />
+        ) : screen === 'home' ? (
+          <div className="flex-1 overflow-y-auto p-4">{tileGrid(HOME)}</div>
+        ) : screen === 'lainnya' ? (
+          <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-4">
+            {tileGrid(MORE)}
+            <div className="flex flex-col gap-2">
+              <button onClick={() => setShowSettings(true)} className={rowBtn}>🖨️ Pengaturan (printer, QRIS, PIN pelanggan)</button>
+              <button onClick={() => setShowQR(true)} className={rowBtn}>📱 QR Pesan untuk pelanggan</button>
+              <button onClick={() => { setChangingPin(true); setUnlocked(false) }} className={rowBtn}>🔑 Ganti PIN Kelola</button>
+              <button onClick={onLogout} className={`${rowBtn} !text-[var(--color-danger)] !border-[var(--color-danger)]`}>🚪 Keluar dari akun</button>
+            </div>
+          </div>
+        ) : screen.startsWith('hpp-') ? (
+          <HppPanel key={screen} view={screen.slice(4) as HppView} onToast={onToast} />
         ) : (
-          <>
-            <div className="bg-white border-b border-[var(--color-border)] px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-hide flex-shrink-0">
-              {SUBS.map(s => (
-                <button key={s.id} onClick={() => setSub(s.id)}
-                  className={`px-4 py-2 rounded-full text-[length:calc(13px*var(--fs))] font-bold whitespace-nowrap border-[1.5px] transition-all
-                    ${sub === s.id ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
-                  {s.label}
-                </button>
-              ))}
-              <span className="flex-1" />
-              {[
-                { label: '⚙️ Pengaturan', onClick: () => setShowSettings(true) },
-                { label: '📱 QR Pesan', onClick: () => setShowQR(true) },
-                { label: isLight ? '🌙 Gelap' : '☀️ Terang', onClick: onToggleTheme },
-                { label: '🔑 Ubah PIN', onClick: () => { setChangingPin(true); setUnlocked(false) } },
-                { label: '🚪 Keluar', onClick: onLogout },
-              ].map(a => (
-                <button key={a.label} onClick={a.onClick}
-                  className="px-3 py-2 rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[length:calc(12px*var(--fs))] font-semibold whitespace-nowrap text-[var(--color-muted)] hover:text-[var(--color-text)]">
-                  {a.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex-1 overflow-hidden flex flex-col">
-              {sub === 'menu' && <MenuTab onToast={onToast} />}
-              {sub === 'stok' && <StokTab onToast={onToast} />}
-              {sub === 'rekap' && <RekapTab />}
-            </div>
-          </>
+          <div className="flex-1 overflow-hidden flex flex-col">
+            {screen === 'menu' && <MenuTab onToast={onToast} />}
+            {screen === 'stok' && <StokTab onToast={onToast} />}
+            {screen === 'rekap' && <RekapTab />}
+          </div>
         )}
       </div>
 

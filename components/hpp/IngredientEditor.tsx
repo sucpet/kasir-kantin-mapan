@@ -173,7 +173,7 @@ export default function IngredientEditor({ ingredient, menus, recipe, params, re
             <input inputMode="decimal" value={hist.price} onChange={e => setHist(h => ({ ...h, price: e.target.value }))} placeholder="Harga" className={`${inputCls} !w-28`} />
             <input value={hist.note} onChange={e => setHist(h => ({ ...h, note: e.target.value }))} placeholder="Catatan (cth: Shopee, isi 30)" className={inputCls} />
             <button onClick={addHistory} disabled={num(hist.price) === null}
-              className="px-3 rounded-lg bg-[var(--color-primary)] text-white font-bold disabled:opacity-40">+</button>
+              className="px-3 rounded-lg bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold disabled:opacity-40">+</button>
           </div>
           {history.length === 0 && <p className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] italic">Belum ada catatan harga.</p>}
           {history.map(h => (

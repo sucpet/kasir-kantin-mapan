@@ -79,7 +79,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-white text-[length:calc(14px*var(--fs))] font-bold mt-1 disabled:opacity-50 hover:bg-[var(--color-primary-mid)] transition-colors"
+              className="w-full py-3 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(14px*var(--fs))] font-bold mt-1 disabled:opacity-50 hover:bg-[var(--color-primary-mid)] transition-colors"
             >
               {loading ? 'Masuk...' : 'Masuk'}
             </button>

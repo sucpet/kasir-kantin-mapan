@@ -73,7 +73,7 @@ export default function HppBelanjaTab({ ingredients, ingById, params, patchIngre
           <span className="text-[length:calc(13px*var(--fs))] font-extrabold mr-1">🎟️ Voucher</span>
           {([['nominal', 'Nominal tetap'], ['persen', 'Persen + plafon'], ['none', 'Tanpa voucher']] as [Kind, string][]).map(([k, label]) => (
             <button key={k} onClick={() => update({ kind: k })}
-              className={`px-3 py-1 rounded-full text-[length:calc(11px*var(--fs))] font-bold border-[1.5px] ${s.kind === k ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
+              className={`px-3 py-1 rounded-full text-[length:calc(11px*var(--fs))] font-bold border-[1.5px] ${s.kind === k ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
               {label}
             </button>
           ))}
@@ -104,14 +104,14 @@ export default function HppBelanjaTab({ ingredients, ingById, params, patchIngre
             {sorted.map(p => <option key={p.id} value={p.id}>{p.moving === 'fast' ? '⚡ ' : p.moving === 'slow' ? '🐢 ' : ''}{p.name} — {rpr(p.pack_price)}</option>)}
           </select>
           <button onClick={() => { const p = ingById.get(pick); if (p) { addProduct(p); setPick('') } }} disabled={!pick}
-            className="px-3 rounded-lg bg-[var(--color-primary)] text-white font-bold disabled:opacity-40">+</button>
+            className="px-3 rounded-lg bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold disabled:opacity-40">+</button>
         </div>
         <div className="flex gap-1.5">
           <input value={custom.name} onChange={e => setCustom(c => ({ ...c, name: e.target.value }))} placeholder="Barang lain (nama)" className={inputCls} />
           <input inputMode="numeric" value={custom.price} onChange={e => setCustom(c => ({ ...c, price: e.target.value }))} placeholder="Harga" className={`${inputCls} !w-28`}
             onKeyDown={e => e.key === 'Enter' && addCustom()} />
           <button onClick={addCustom} disabled={!custom.name.trim() || num(custom.price) === null}
-            className="px-3 rounded-lg bg-[var(--color-primary)] text-white font-bold disabled:opacity-40">+</button>
+            className="px-3 rounded-lg bg-[var(--color-primary)] text-[var(--color-on-primary)] font-bold disabled:opacity-40">+</button>
         </div>
 
         {sim.lines.length === 0 && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)] italic mt-3">Belum ada barang. Harga awal diambil dari harga kemasan bahan baku; ubah sesuai harga di marketplace.</p>}
@@ -168,7 +168,7 @@ export default function HppBelanjaTab({ ingredients, ingById, params, patchIngre
               <span className="flex-1 min-w-0 truncate text-[length:calc(12px*var(--fs))]">{p.name}</span>
               <MovingBadge moving={p.moving} />
               <span className="tabular-nums text-[length:calc(12px*var(--fs))] font-bold">{rpr(p.pack_price)}</span>
-              <button onClick={() => addProduct(p)} className="px-2.5 py-1 rounded-lg bg-[var(--color-primary)] text-white text-[length:calc(11px*var(--fs))] font-bold">+ Tambah</button>
+              <button onClick={() => addProduct(p)} className="px-2.5 py-1 rounded-lg bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(11px*var(--fs))] font-bold">+ Tambah</button>
             </div>
           ))}
         </div>

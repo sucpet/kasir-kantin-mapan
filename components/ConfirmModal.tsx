@@ -30,8 +30,8 @@ export default function ConfirmModal({
       </div>
       <button
         onClick={onConfirm}
-        className={`w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold text-white mb-2 transition-colors
-          ${danger ? 'bg-[var(--color-danger)] hover:opacity-90' : 'bg-[var(--color-primary)] hover:bg-[var(--color-primary-mid)]'}`}
+        className={`w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold mb-2 transition-colors
+          ${danger ? 'bg-[var(--color-danger)] text-white hover:opacity-90' : 'bg-[var(--color-primary)] text-[var(--color-on-primary)] hover:bg-[var(--color-primary-mid)]'}`}
       >
         {confirmLabel}
       </button>

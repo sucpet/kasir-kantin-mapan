@@ -7,17 +7,8 @@ import HppBahanTab from './HppBahanTab'
 import HppStandarTab from './HppStandarTab'
 import HppBelanjaTab from './HppBelanjaTab'
 import HppStokTab from './HppStokTab'
-import { Chip } from './ui'
 
-type Sub = 'menu' | 'standar' | 'bahan' | 'belanja' | 'stok'
-
-const SUBS: { id: Sub; label: string }[] = [
-  { id: 'menu', label: '📊 Menu & Margin' },
-  { id: 'standar', label: '📐 Standar & Overhead' },
-  { id: 'bahan', label: '🥫 Bahan Baku' },
-  { id: 'belanja', label: '🛒 Simulator Belanja' },
-  { id: 'stok', label: '📦 Stok Bahan' },
-]
+export type HppView = 'menu' | 'standar' | 'bahan' | 'belanja' | 'stok'
 
 export interface HppData extends Ctx {
   menus: HppMenu[]
@@ -27,8 +18,8 @@ export interface HppData extends Ctx {
   onToast: (msg: string) => void
 }
 
-export default function HppPanel({ onToast }: { onToast: (msg: string) => void }) {
-  const [sub, setSub] = useState<Sub>('menu')
+// Satu layar HPP; navigasi antarlayar ada di KelolaPanel
+export default function HppPanel({ view, onToast }: { view: HppView; onToast: (msg: string) => void }) {
   const [ingredients, setIngredients] = useState<Ingredient[]>([])
   const [menus, setMenus] = useState<HppMenu[]>([])
   const [recipe, setRecipe] = useState<RecipeItem[]>([])
@@ -76,9 +67,6 @@ export default function HppPanel({ onToast }: { onToast: (msg: string) => void }
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
-      <div className="bg-white border-b border-[var(--color-border)] px-3 py-2 flex items-center gap-2 overflow-x-auto scrollbar-hide flex-shrink-0">
-        {SUBS.map(s => <Chip key={s.id} on={sub === s.id} onClick={() => setSub(s.id)}>{s.label}</Chip>)}
-      </div>
       {loading ? (
         <div className="text-center py-8 text-[var(--color-muted)] text-[length:calc(13px*var(--fs))]">Memuat...</div>
       ) : missing ? (
@@ -87,11 +75,11 @@ export default function HppPanel({ onToast }: { onToast: (msg: string) => void }
         </div>
       ) : (
         <div className="flex-1 overflow-hidden flex flex-col">
-          {sub === 'menu' && <HppMenuTab {...data} />}
-          {sub === 'standar' && <HppStandarTab {...data} />}
-          {sub === 'bahan' && <HppBahanTab {...data} />}
-          {sub === 'belanja' && <HppBelanjaTab {...data} />}
-          {sub === 'stok' && <HppStokTab {...data} />}
+          {view === 'menu' && <HppMenuTab {...data} />}
+          {view === 'standar' && <HppStandarTab {...data} />}
+          {view === 'bahan' && <HppBahanTab {...data} />}
+          {view === 'belanja' && <HppBelanjaTab {...data} />}
+          {view === 'stok' && <HppStokTab {...data} />}
         </div>
       )}
     </div>

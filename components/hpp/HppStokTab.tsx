@@ -97,7 +97,7 @@ export default function HppStokTab({ ingredients, patchIngredient }: HppData) {
                 <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                   {(['fast', null, 'slow'] as Ingredient['moving'][]).map(m => (
                     <button key={String(m)} onClick={() => patchIngredient(p.id, { moving: m })}
-                      className={`px-2 py-0.5 rounded-full text-[length:calc(10px*var(--fs))] font-bold border ${p.moving === m ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
+                      className={`px-2 py-0.5 rounded-full text-[length:calc(10px*var(--fs))] font-bold border ${p.moving === m ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
                       {m === 'fast' ? '⚡ Fast' : m === 'slow' ? '🐢 Slow' : 'Biasa'}
                     </button>
                   ))}

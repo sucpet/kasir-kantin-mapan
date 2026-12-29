@@ -4,7 +4,7 @@ import { rp } from '@/lib/utils'
 
 export const inputCls = 'w-full px-3 py-2 border-[1.5px] border-[var(--color-border)] rounded-lg text-[length:calc(13px*var(--fs))] outline-none focus:border-[var(--color-primary)] bg-transparent text-[var(--color-text)] tabular-nums'
 export const labelCls = 'block text-[length:calc(11px*var(--fs))] font-bold uppercase tracking-wider text-[var(--color-muted)] mb-1'
-export const primaryBtn = 'w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold bg-[var(--color-primary)] text-white disabled:opacity-50 hover:bg-[var(--color-primary-mid)] transition-colors'
+export const primaryBtn = 'w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-bold bg-[var(--color-primary)] text-[var(--color-on-primary)] disabled:opacity-50 hover:bg-[var(--color-primary-mid)] transition-colors'
 export const secondaryBtn = 'w-full py-2.5 rounded-lg text-[length:calc(13px*var(--fs))] font-semibold bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors'
 
 // Rupiah dibulatkan (HPP bisa pecahan)
@@ -22,7 +22,7 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
   return (
     <button onClick={onClick}
       className={`px-3.5 py-1.5 rounded-full text-[length:calc(12px*var(--fs))] font-bold whitespace-nowrap border-[1.5px] transition-all
-        ${on ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-white' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
+        ${on ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
       {children}
     </button>
   )
