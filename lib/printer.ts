@@ -50,7 +50,16 @@ export async function connectPrinter(): Promise<string> {
       optionalServices: BLE_CONFIGS.map(c => c.service),
     })
 
-  const server = await device.gatt!.connect()
+  let server: BluetoothRemoteGATTServer
+  try {
+    server = await device.gatt!.connect()
+  } catch (e) {
+    // Browser menolak perangkat Bluetooth Classic (bukan BLE) dengan "Unsupported device"
+    if (e instanceof Error && /unsupported/i.test(e.message)) {
+      throw new Error(`"${device.name ?? 'Perangkat ini'}" tersambung sebagai Bluetooth biasa, bukan BLE. Coba pilih nama lain di daftar (sering berakhiran BLE/LE), dan hapus printer dari pengaturan Bluetooth HP/Mac.`)
+    }
+    throw e
+  }
 
   let found: BluetoothRemoteGATTCharacteristic | null = null
   for (const cfg of BLE_CONFIGS) {
