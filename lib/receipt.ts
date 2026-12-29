@@ -10,7 +10,7 @@ export const WIDTH = 32
 
 export type ReceiptLine =
   | { t: 'center'; s: string; bold?: boolean }
-  | { t: 'left'; s: string; indent?: boolean; bold?: boolean; tall?: boolean }  // tall: tinggi 2× (lebar tetap, 32 kolom)
+  | { t: 'left'; s: string; indent?: boolean; bold?: boolean; tall?: boolean; hang?: number }  // tall: tinggi 2× (lebar tetap, 32 kolom); hang: baris lanjutan menjorok n kolom
   | { t: 'lr'; l: string; r: string; bold?: boolean }
   | { t: 'big'; s: string }              // huruf 2× + tebal, rata tengah (nomor antrian)
   | { t: 'kv'; k: string; v: string }     // "Tanggal : 29-12-2026 14:05:33"
@@ -39,9 +39,11 @@ export function receiptLines(o: Order): ReceiptLine[] {
   if (jenis) out.push({ t: 'kv', k: 'Jenis', v: jenis })
   out.push({ t: 'rule' })
   for (const i of o.order_items ?? []) {
-    out.push({ t: 'left', s: i.name, bold: true, tall: true })
+    // "2x KOPI ACEH" (kapital, jumlah di depan), lalu "@Rp 7.000 ... Rp 14.000"
+    const qty = `${i.qty}x `
+    out.push({ t: 'left', s: qty + i.name.toLocaleUpperCase('id-ID'), bold: true, tall: true, hang: qty.length })
     if (i.note) out.push({ t: 'left', s: `* ${i.note}`, indent: true, bold: true })
-    out.push({ t: 'lr', l: `  ${i.qty} x ${rp(i.price)}`, r: rp(i.price * i.qty) })
+    out.push({ t: 'lr', l: `  @${rp(i.price)}`, r: rp(i.price * i.qty) })
   }
   out.push({ t: 'rule' })
   out.push({ t: 'lr', l: 'TOTAL', r: rp(o.total), bold: true })
@@ -88,7 +90,11 @@ export function receiptText(lines: ReceiptLine[], w = WIDTH): string {
     else if (ln.t === 'center') for (const s of wrap(ln.s, w)) out.push(' '.repeat(Math.floor((w - s.length) / 2)) + s)
     else if (ln.t === 'left') {
       const pad = ln.indent ? '  ' : ''
-      for (const s of wrap(ln.s, w - pad.length)) out.push(pad + s)
+      const hang = ' '.repeat(ln.hang ?? 0)
+      const [first, ...rest] = wrap(ln.s, w - pad.length)
+      out.push(pad + first)
+      // baris lanjutan sejajar dengan nama (setelah "2x "), bukan dengan angka
+      if (rest.length) for (const s of wrap(rest.join(' '), w - pad.length - hang.length)) out.push(pad + hang + s)
     } else {
       const gap = w - ln.l.length - ln.r.length
       if (gap >= 1) out.push(ln.l + ' '.repeat(gap) + ln.r)
@@ -107,7 +113,10 @@ export function receiptHtml(lines: ReceiptLine[], logoUrl: string | null = null)
     if (ln.t === 'big') return `<div class="r-big">${esc(ln.s)}</div>`
     if (ln.t === 'kv') return `<div class="r-kv"><span>${esc(ln.k)}</span><span>:</span><span>${esc(ln.v)}</span></div>`
     if (ln.t === 'center') return `<div class="r-center${ln.bold ? ' r-bold' : ''}">${esc(ln.s)}</div>`
-    if (ln.t === 'left') return `<div class="r-left${ln.indent ? ' r-indent' : ''}${ln.bold ? ' r-bold' : ''}${ln.tall ? ' r-tall' : ''}">${esc(ln.s)}</div>`
+    if (ln.t === 'left') {
+      const hang = ln.hang ? ` style="padding-left:${ln.hang}ch;text-indent:-${ln.hang}ch"` : ''
+      return `<div class="r-left${ln.indent ? ' r-indent' : ''}${ln.bold ? ' r-bold' : ''}${ln.tall ? ' r-tall' : ''}"${hang}>${esc(ln.s)}</div>`
+    }
     return `<div class="r-lr${ln.bold ? ' r-bold' : ''}"><span>${esc(ln.l.trim())}</span><span>${esc(ln.r)}</span></div>`
   }).join('')
 }
