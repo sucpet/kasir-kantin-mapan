@@ -2,7 +2,7 @@ import { ReceiptLine, receiptHtml, receiptText } from './receipt'
 import { getLogoUrl } from './receiptLogo'
 
 // BLE Thermal Printer — Web Bluetooth API
-// Hanya bekerja di Chrome Android (HTTPS atau localhost)
+// Bekerja di Chrome/Edge (Android, Mac, Windows) lewat HTTPS atau localhost; tidak di Safari/iOS
 
 let _device: BluetoothDevice | null = null
 let _char: BluetoothRemoteGATTCharacteristic | null = null
@@ -41,7 +41,7 @@ export function onDisconnect(cb: () => void) {
 
 export async function connectPrinter(): Promise<string> {
   if (typeof navigator === 'undefined' || !('bluetooth' in navigator)) {
-    throw new Error('Web Bluetooth tidak didukung di browser ini. Gunakan Chrome Android.')
+    throw new Error('Browser ini tidak bisa Bluetooth. Buka di Google Chrome (Android, Mac, atau Windows).')
   }
 
   const device = await (navigator as Navigator & { bluetooth: { requestDevice: (o: object) => Promise<BluetoothDevice> } })
