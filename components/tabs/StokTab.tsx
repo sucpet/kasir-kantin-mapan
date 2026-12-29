@@ -2,7 +2,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem } from '@/lib/types'
-import { rp } from '@/lib/utils'
 
 interface Props {
   onToast: (msg: string) => void
@@ -41,7 +40,13 @@ export default function StokTab({ onToast }: Props) {
   async function toggleTracking(item: MenuItem) {
     const newStock = item.stock === null ? 0 : null
     await patchItem(item.id, { stock: newStock })
-    onToast(newStock === null ? `${item.name}: tracking dimatikan` : `${item.name}: tracking aktif (stok = 0)`)
+    onToast(newStock === null ? `${item.name}: jumlah tidak dihitung` : `${item.name}: jumlah dihitung, isi stoknya`)
+  }
+
+  async function setAvailable(item: MenuItem, available: boolean) {
+    if (item.available === available) return
+    await patchItem(item.id, { available })
+    onToast(`${item.name}: ${available ? 'ada' : 'habis'}`)
   }
 
   async function quickAdd(item: MenuItem, delta: number) {
@@ -91,136 +96,92 @@ export default function StokTab({ onToast }: Props) {
   }, {})
 
   const trackedItems = items.filter(i => i.stock !== null)
-  const habisCount = trackedItems.filter(i => i.stock === 0).length
-  const menipisCount = trackedItems.filter(i => i.stock! > 0 && i.stock! <= i.stock_threshold).length
-
-  function StockBadge({ item }: { item: MenuItem }) {
-    if (item.stock === null) return <span className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)]">—</span>
-    if (item.stock === 0) return (
-      <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-[var(--color-danger-light)] text-[var(--color-danger-text)]">Habis</span>
-    )
-    if (item.stock <= item.stock_threshold) return (
-      <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-amber-100 text-amber-700">⚠ {item.stock}</span>
-    )
-    return (
-      <span className="px-2 py-0.5 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-[var(--color-success-light)] text-[var(--color-success-text)]">{item.stock}</span>
-    )
-  }
+  const habisCount = trackedItems.filter(i => i.stock === 0 && i.available).length
+  const menipisCount = trackedItems.filter(i => i.available && i.stock! > 0 && i.stock! <= i.stock_threshold).length
+  const unavailableCount = items.filter(i => !i.available).length
 
   return (
     <div className="flex flex-col flex-1 overflow-hidden">
-      {/* Summary header */}
       <div className="px-4 py-3 bg-white border-b border-[var(--color-border)] flex-shrink-0">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-[length:calc(13px*var(--fs))] font-extrabold">📦 Manajemen Stok</span>
-          <button onClick={fetchItems} className="text-[length:calc(11px*var(--fs))] font-semibold text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors">
-            🔄 Refresh
-          </button>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {habisCount > 0 && (
-            <span className="px-2.5 py-1 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-[var(--color-danger-light)] text-[var(--color-danger-text)]">
-              🔴 {habisCount} Habis
-            </span>
-          )}
-          {menipisCount > 0 && (
-            <span className="px-2.5 py-1 rounded-full text-[length:calc(11px*var(--fs))] font-bold bg-amber-100 text-amber-700">
-              🟡 {menipisCount} Menipis
-            </span>
-          )}
-          {habisCount === 0 && menipisCount === 0 && trackedItems.length > 0 && (
-            <span className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)]">✓ Semua stok aman ({trackedItems.length} item dipantau)</span>
-          )}
-          {trackedItems.length === 0 && (
-            <span className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)]">Belum ada item yang dipantau stoknya</span>
-          )}
-        </div>
+        <p className="text-[length:calc(14px*var(--fs))] text-[var(--color-muted)]">
+          Tekan <b className="text-[var(--color-text)]">Habis</b> kalau menu sedang tidak bisa dijual — menu itu langsung tidak bisa dipesan di Kasir dan HP pelanggan.
+        </p>
+        {(unavailableCount > 0 || habisCount > 0 || menipisCount > 0) && (
+          <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-[length:calc(14px*var(--fs))] font-bold">
+            {unavailableCount + habisCount > 0 && <span className="text-[var(--color-danger-text)]">❌ {unavailableCount + habisCount} habis</span>}
+            {menipisCount > 0 && <span className="text-[var(--color-accent-text)]">⚠ {menipisCount} hampir habis</span>}
+          </div>
+        )}
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3">
+      <div className="flex-1 overflow-y-auto p-3 pb-8">
         {loading && (
-          <div className="text-center py-8 text-[var(--color-muted)] text-[length:calc(13px*var(--fs))]">Memuat...</div>
+          <div className="text-center py-8 text-[var(--color-muted)] text-[length:calc(15px*var(--fs))]">Memuat...</div>
         )}
 
         {!loading && Object.entries(grouped).map(([cat, catItems]) => (
-          <div key={cat} className="mb-4">
-            <div className="text-[length:calc(11px*var(--fs))] font-extrabold uppercase tracking-wider text-[var(--color-muted)] mb-2 px-0.5">{cat}</div>
-            {catItems.map(item => (
-              <div key={item.id} className={`bg-white border border-[var(--color-border)] rounded-xl mb-2 overflow-hidden ${!item.available ? 'opacity-50' : ''}`}>
-                {/* Row 1: name + badge + toggle */}
-                <div className="flex items-center gap-2.5 px-3 py-2.5">
-                  <div className="flex-1 min-w-0">
-                    <div className="text-[length:calc(13px*var(--fs))] font-bold truncate">{item.name}</div>
-                    <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)]">{rp(item.price)}</div>
-                  </div>
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    {saving[item.id] ? (
-                      <span className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)]">💾</span>
-                    ) : (
-                      <StockBadge item={item} />
-                    )}
-                    <button
-                      onClick={() => toggleTracking(item)}
-                      disabled={!!saving[item.id]}
-                      className={`relative w-10 h-[22px] rounded-full transition-colors flex-shrink-0 overflow-hidden p-0 border-0 disabled:opacity-50
-                        ${item.stock !== null ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-border)]'}`}
-                    >
-                      <span className={`absolute left-0.5 top-[1px] w-[18px] h-[18px] bg-white rounded-full shadow-sm transition-transform
-                        ${item.stock !== null ? 'translate-x-[18px]' : 'translate-x-0'}`} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Row 2: controls (only if tracking enabled) */}
-                {item.stock !== null && (
-                  <div className="px-3 pb-2.5 pt-2 border-t border-[var(--color-border)]">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <button
-                        onClick={() => quickAdd(item, -10)}
-                        disabled={!!saving[item.id] || item.stock <= 0}
-                        className="px-2.5 py-1.5 text-[length:calc(11px*var(--fs))] font-bold rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] disabled:opacity-40 hover:border-[var(--color-danger)] hover:text-[var(--color-danger-text)] transition-colors"
-                      >−10</button>
-                      <button
-                        onClick={() => quickAdd(item, -5)}
-                        disabled={!!saving[item.id] || item.stock <= 0}
-                        className="px-2.5 py-1.5 text-[length:calc(11px*var(--fs))] font-bold rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] disabled:opacity-40 hover:border-[var(--color-danger)] hover:text-[var(--color-danger-text)] transition-colors"
-                      >−5</button>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        value={stockInputVal(item)}
-                        onChange={e => setStockEdits(prev => ({ ...prev, [item.id]: e.target.value }))}
-                        onBlur={() => commitStock(item)}
-                        onKeyDown={e => e.key === 'Enter' && commitStock(item)}
-                        className="w-16 text-center px-2 py-1.5 text-[length:calc(13px*var(--fs))] font-extrabold border-[1.5px] border-[var(--color-border)] rounded-lg outline-none focus:border-[var(--color-primary)] tabular-nums bg-transparent"
-                      />
-                      <button
-                        onClick={() => quickAdd(item, 5)}
-                        disabled={!!saving[item.id]}
-                        className="px-2.5 py-1.5 text-[length:calc(11px*var(--fs))] font-bold rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] disabled:opacity-40 hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
-                      >+5</button>
-                      <button
-                        onClick={() => quickAdd(item, 10)}
-                        disabled={!!saving[item.id]}
-                        className="px-2.5 py-1.5 text-[length:calc(11px*var(--fs))] font-bold rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[var(--color-muted)] disabled:opacity-40 hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] transition-colors"
-                      >+10</button>
-                      <div className="flex items-center gap-1 ml-auto">
-                        <span className="text-[length:calc(10px*var(--fs))] text-[var(--color-muted)]">Batas ⚠</span>
-                        <input
-                          type="number"
-                          inputMode="numeric"
-                          value={threshInputVal(item)}
-                          onChange={e => setThreshEdits(prev => ({ ...prev, [item.id]: e.target.value }))}
-                          onBlur={() => commitThreshold(item)}
-                          onKeyDown={e => e.key === 'Enter' && commitThreshold(item)}
-                          className="w-12 text-center px-1.5 py-1 text-[length:calc(11px*var(--fs))] font-bold border border-[var(--color-border)] rounded-lg outline-none focus:border-amber-400 tabular-nums bg-transparent"
-                        />
-                      </div>
+          <div key={cat} className="mb-5">
+            <div className="text-[length:calc(16px*var(--fs))] font-extrabold text-[var(--color-muted)] mb-2 px-0.5">{cat}</div>
+            {catItems.map(item => {
+              const busy = !!saving[item.id]
+              const countOut = item.stock === 0
+              const low = item.stock !== null && item.stock > 0 && item.stock <= item.stock_threshold
+              const seg = (on: boolean, active: string) =>
+                `flex-1 py-3 text-[length:calc(15px*var(--fs))] font-extrabold transition-colors disabled:opacity-50 ${on ? active : 'text-[var(--color-muted)]'}`
+              const step = 'w-12 h-12 rounded-xl bg-[var(--color-surface2)] border-[1.5px] border-[var(--color-border)] text-[length:calc(16px*var(--fs))] font-extrabold text-[var(--color-text)] disabled:opacity-40 active:scale-95'
+              return (
+                <div key={item.id} className="bg-white border-[1.5px] border-[var(--color-border)] rounded-xl mb-2.5 p-3">
+                  <div className="flex items-center gap-3 mb-2.5">
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[length:calc(16px*var(--fs))] font-bold">{item.name}</div>
+                      {countOut && item.available && <div className="text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-danger-text)]">Stok 0 — tidak bisa dipesan</div>}
+                      {low && <div className="text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-accent-text)]">⚠ Hampir habis, sisa {item.stock}</div>}
+                    </div>
+                    <div className="flex rounded-xl border-[1.5px] border-[var(--color-border)] overflow-hidden w-[calc(190px*var(--fs))] max-w-[55%] flex-shrink-0">
+                      <button onClick={() => setAvailable(item, true)} disabled={busy}
+                        className={seg(item.available, 'bg-[var(--color-success)] text-white')}>✅ Ada</button>
+                      <button onClick={() => setAvailable(item, false)} disabled={busy}
+                        className={seg(!item.available, 'bg-[var(--color-danger)] text-white')}>❌ Habis</button>
                     </div>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {item.available && (item.stock === null ? (
+                    <button onClick={() => toggleTracking(item)} disabled={busy}
+                      className="text-[length:calc(13px*var(--fs))] font-semibold text-[var(--color-muted)] underline underline-offset-2">
+                      + Hitung jumlah stok
+                    </button>
+                  ) : (
+                    <div className="border-t border-[var(--color-border)] pt-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[length:calc(14px*var(--fs))] font-bold text-[var(--color-muted)] mr-auto">Sisa</span>
+                        <button onClick={() => quickAdd(item, -5)} disabled={busy || item.stock <= 0} className={step}>−5</button>
+                        <button onClick={() => quickAdd(item, -1)} disabled={busy || item.stock <= 0} className={step}>−1</button>
+                        <input type="number" inputMode="numeric" value={stockInputVal(item)}
+                          onChange={e => setStockEdits(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          onFocus={e => e.target.select()}
+                          onBlur={() => commitStock(item)}
+                          onKeyDown={e => e.key === 'Enter' && commitStock(item)}
+                          className="w-[calc(64px*var(--fs))] h-12 text-center text-[length:calc(18px*var(--fs))] font-extrabold border-[1.5px] border-[var(--color-border)] rounded-xl outline-none focus:border-[var(--color-primary)] tabular-nums bg-transparent" />
+                        <button onClick={() => quickAdd(item, 1)} disabled={busy} className={step}>+1</button>
+                        <button onClick={() => quickAdd(item, 5)} disabled={busy} className={step}>+5</button>
+                      </div>
+                      <div className="flex items-center gap-2 mt-2 text-[length:calc(13px*var(--fs))] text-[var(--color-muted)]">
+                        <span>Beri tanda ⚠ kalau sisa</span>
+                        <input type="number" inputMode="numeric" value={threshInputVal(item)}
+                          onChange={e => setThreshEdits(prev => ({ ...prev, [item.id]: e.target.value }))}
+                          onFocus={e => e.target.select()}
+                          onBlur={() => commitThreshold(item)}
+                          onKeyDown={e => e.key === 'Enter' && commitThreshold(item)}
+                          className="w-14 h-9 text-center font-bold border border-[var(--color-border)] rounded-lg outline-none focus:border-[var(--color-primary)] tabular-nums bg-transparent" />
+                        <span>atau kurang</span>
+                        <button onClick={() => toggleTracking(item)} disabled={busy}
+                          className="ml-auto font-semibold underline underline-offset-2">Jangan hitung</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            })}
           </div>
         ))}
       </div>
