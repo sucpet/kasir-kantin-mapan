@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, CartItem, Order } from '@/lib/types'
-import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine } from '@/lib/utils'
+import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine, sortCategories } from '@/lib/utils'
 import { printLines } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import Modal from '@/components/Modal'
@@ -43,14 +43,15 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
       .order('name')
     if (data) {
       setMenuItems(data)
-      const cats = [...new Set(data.map((i: MenuItem) => i.category))]
+      const cats = sortCategories([...new Set(data.map((i: MenuItem) => i.category))])
       setCategories(cats)
     }
   }
 
-  const filtered = activeCat === 'Semua'
-    ? menuItems
-    : menuItems.filter(i => i.category === activeCat)
+  // Tab Semua: dikelompokkan per kategori (Menu Utama, Tambahan, Cemilan, Minuman, …)
+  const sections = (activeCat === 'Semua' ? categories : [activeCat])
+    .map(cat => ({ cat, items: menuItems.filter(i => i.category === cat) }))
+    .filter(sec => sec.items.length > 0)
 
   function addToCart(item: MenuItem) {
     if (!item.available) return
@@ -188,46 +189,57 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
           ))}
         </div>
 
-        {/* Menu grid */}
-        <div className="flex-1 overflow-y-auto p-2.5 grid grid-cols-[repeat(auto-fill,minmax(calc(110px*var(--fs)),1fr))] gap-2 content-start">
-          {filtered.length === 0 && (
-            <div className="col-span-full flex flex-col items-center justify-center py-12 text-[var(--color-muted)]">
+        {/* Menu: per kategori */}
+        <div className="flex-1 overflow-y-auto p-2.5 pb-6">
+          {sections.length === 0 && (
+            <div className="flex flex-col items-center justify-center py-12 text-[var(--color-muted)]">
               <span className="text-4xl mb-2">🍽️</span>
               <p className="text-sm font-semibold text-[var(--color-text)]">Belum ada menu</p>
-              <p className="text-xs">Tambah di tab Menu</p>
+              <p className="text-xs">Tambah di Kelola → Daftar Menu</p>
             </div>
           )}
-          {filtered.map(item => {
-            const isHabis = item.stock !== null && item.stock === 0
-            const isMenipis = item.stock !== null && item.stock > 0 && item.stock <= item.stock_threshold
-            return (
-              <button
-                key={item.id}
-                onClick={() => addToCart(item)}
-                disabled={!item.available}
-                className={`bg-white border-[1.5px] border-[var(--color-border)] rounded-[10px] p-3 text-left flex flex-col gap-1 relative
-                  transition-all shadow-[0_1px_2px_rgba(20,35,25,0.08)]
-                  ${item.available
-                    ? 'cursor-pointer hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:-translate-y-px hover:shadow-md active:scale-95'
-                    : 'opacity-40 cursor-not-allowed'
-                  }
-                  ${isHabis ? 'border-[var(--color-danger-light)] bg-[var(--color-danger-light)]/30' : ''}`}
-              >
-                <span className={`text-[length:calc(12px*var(--fs))] font-bold leading-tight ${isHabis ? 'pr-[calc(30px*var(--fs))]' : isMenipis ? 'pr-[calc(14px*var(--fs))]' : ''}`}>{item.name}</span>
-                <span className="text-[length:calc(12px*var(--fs))] font-extrabold text-[var(--color-primary)] tabular-nums whitespace-nowrap">{rp(item.price)}</span>
-                <span className="text-[length:calc(10px*var(--fs))] text-[var(--color-muted)]">{item.category}</span>
-                {(item.options ?? []).length > 0 && (
-                  <span className="text-[length:calc(9px*var(--fs))] text-[var(--color-primary)] font-semibold opacity-70">▾ ada pilihan</span>
-                )}
-                {isHabis && (
-                  <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[length:calc(9px*var(--fs))] font-bold bg-[var(--color-danger)] text-white">Habis</span>
-                )}
-                {isMenipis && (
-                  <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[length:calc(9px*var(--fs))] font-bold bg-amber-400 text-white">{item.stock}</span>
-                )}
-              </button>
-            )
-          })}
+          {sections.map(({ cat, items }) => (
+            <section key={cat} className="mb-4 last:mb-0">
+              {activeCat === 'Semua' && (
+                <h3 className="flex items-baseline gap-2 px-0.5 mb-2 text-[length:calc(15px*var(--fs))] font-extrabold text-[var(--color-text)]">
+                  {cat}
+                  <span className="text-[length:calc(12px*var(--fs))] font-semibold text-[var(--color-muted)]">{items.length} menu</span>
+                </h3>
+              )}
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(calc(110px*var(--fs)),1fr))] gap-2">
+                {items.map(item => {
+                  const isHabis = item.stock !== null && item.stock === 0
+                  const isMenipis = item.stock !== null && item.stock > 0 && item.stock <= item.stock_threshold
+                  return (
+                    <button
+                      key={item.id}
+                      onClick={() => addToCart(item)}
+                      disabled={!item.available}
+                      className={`bg-white border-[1.5px] border-[var(--color-border)] rounded-[10px] p-3 text-left flex flex-col gap-1 relative
+                        transition-all shadow-[0_1px_2px_rgba(20,35,25,0.08)]
+                        ${item.available
+                          ? 'cursor-pointer hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:-translate-y-px hover:shadow-md active:scale-95'
+                          : 'opacity-40 cursor-not-allowed'
+                        }
+                        ${isHabis ? 'border-[var(--color-danger-light)] bg-[var(--color-danger-light)]/30' : ''}`}
+                    >
+                      <span className={`text-[length:calc(12px*var(--fs))] font-bold leading-tight ${isHabis ? 'pr-[calc(30px*var(--fs))]' : isMenipis ? 'pr-[calc(14px*var(--fs))]' : ''}`}>{item.name}</span>
+                      <span className="text-[length:calc(12px*var(--fs))] font-extrabold text-[var(--color-primary)] tabular-nums whitespace-nowrap">{rp(item.price)}</span>
+                      {(item.options ?? []).length > 0 && (
+                        <span className="text-[length:calc(9px*var(--fs))] text-[var(--color-primary)] font-semibold opacity-70">▾ ada pilihan</span>
+                      )}
+                      {isHabis && (
+                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[length:calc(9px*var(--fs))] font-bold bg-[var(--color-danger)] text-white">Habis</span>
+                      )}
+                      {isMenipis && (
+                        <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[length:calc(9px*var(--fs))] font-bold bg-amber-400 text-white">{item.stock}</span>
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
         </div>
       </div>
 

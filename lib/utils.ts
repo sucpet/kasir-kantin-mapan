@@ -104,3 +104,10 @@ export function pickedLine(base: { name: string; price: number }, groups: OptGro
     key: label,
   }
 }
+
+// Urutan kategori menu: Menu Utama, Tambahan, Cemilan, Minuman, lalu lainnya (abjad)
+const CATEGORY_ORDER = ['menu utama', 'tambahan', 'cemilan', 'camilan', 'minuman']
+export function sortCategories(cats: string[]): string[] {
+  const rank = (c: string) => { const i = CATEGORY_ORDER.indexOf(c.trim().toLowerCase()); return i < 0 ? CATEGORY_ORDER.length : i }
+  return [...cats].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'id'))
+}
