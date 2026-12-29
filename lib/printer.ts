@@ -103,6 +103,7 @@ async function attach(device: BluetoothDevice): Promise<string> {
   const name = device.name ?? 'Printer BLE'
   localStorage.setItem(SAVED_KEY, JSON.stringify({ id: device.id, name: device.name ?? null } satisfies Saved))
   notify(name)
+  flushQueue()
   return name
 }
 
@@ -346,13 +347,50 @@ export async function printViaBrowser(lines: ReceiptLine[]) {
 }
 
 // Printer Bluetooth bila tersambung, selain itu dialog cetak browser
-export async function printLines(lines: ReceiptLine[]): Promise<'ble' | 'browser'> {
-  // printer tersimpan tapi sedang putus: coba sambung dulu sebentar sebelum pakai dialog browser
-  if (!isConnected()) await reconnectNow().catch(() => false)
+// Struk yang menunggu printer tersambung (hanya di memori halaman ini)
+const _queue: ReceiptLine[][] = []
+let _flushing = false
+const _printedListeners = new Set<(n: number) => void>()
+
+// Dipanggil setelah struk antrean berhasil dicetak (n = jumlah struk)
+export function onQueuedPrinted(cb: (n: number) => void): () => void {
+  _printedListeners.add(cb)
+  return () => { _printedListeners.delete(cb) }
+}
+
+async function flushQueue() {
+  if (_flushing) return
+  _flushing = true
+  let done = 0
+  try {
+    while (_queue.length && isConnected()) {
+      try { await printReceipt(_queue[0]); _queue.shift(); done++ } catch { break }
+    }
+  } finally {
+    _flushing = false
+    if (done) _printedListeners.forEach(cb => cb(done))
+  }
+}
+
+// Cetak lewat printer Bluetooth, tanpa dialog cetak browser:
+// - tersambung → cetak sekarang ('ble')
+// - printer tersimpan tapi putus → masuk antrean, sambung otomatis, dicetak begitu tersambung ('queued')
+// - belum pernah menyambungkan printer → 'none' (minta sambungkan di Pengaturan)
+export async function printLines(lines: ReceiptLine[]): Promise<'ble' | 'queued' | 'none'> {
+  if (!isConnected()) await reconnectNow(3000).catch(() => false)
   if (isConnected()) {
     await printReceipt(lines)
     return 'ble'
   }
-  await printViaBrowser(lines)
-  return 'browser'
+  if (typeof localStorage === 'undefined' || !savedPrinter() || _manualOff) return 'none'
+  _queue.push(lines)
+  if (_device) scheduleReconnect(); else autoReconnect().catch(() => {})
+  return 'queued'
+}
+
+// Pesan untuk kasir sesuai hasil printLines
+export function printResultMessage(via: 'ble' | 'queued' | 'none', what = 'Struk'): string {
+  if (via === 'ble') return `🖨️ ${what} dicetak`
+  if (via === 'queued') return '⏳ Printer belum tersambung — menyambung otomatis, struk dicetak begitu tersambung'
+  return 'Printer belum disambungkan. Sambungkan di Kelola → Lainnya → Pengaturan'
 }

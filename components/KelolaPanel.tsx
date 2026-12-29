@@ -170,7 +170,7 @@ export default function KelolaPanel({ onClose, onToast, onLogout }: Props) {
           <div className="flex-1 overflow-hidden flex flex-col">
             {screen === 'menu' && <MenuTab onToast={onToast} />}
             {screen === 'stok' && <StokTab onToast={onToast} />}
-            {screen === 'rekap' && <RekapTab />}
+            {screen === 'rekap' && <RekapTab onToast={onToast} />}
           </div>
         )}
       </div>

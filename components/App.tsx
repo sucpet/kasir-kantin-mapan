@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase'
 import KelolaPanel from './KelolaPanel'
 import { Order } from '@/lib/types'
 import { rp } from '@/lib/utils'
-import { autoReconnect, onPrinterChange } from '@/lib/printer'
+import { autoReconnect, onPrinterChange, onQueuedPrinted } from '@/lib/printer'
 
 type Tab = 'kasir' | 'pesanan'
 
@@ -46,8 +46,9 @@ export default function App() {
       if (!name && wasConnected && localStorage.getItem('printer_device')) toastRef.current('Printer terputus — menyambung ulang otomatis…')
       wasConnected = !!name
     })
+    const offQueued = onQueuedPrinted(n => toastRef.current(`🖨️ ${n} struk yang tertunda sudah dicetak`))
     autoReconnect()
-    return off
+    return () => { off(); offQueued() }
   }, [])
 
   async function handleLogout() {

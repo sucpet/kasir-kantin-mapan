@@ -4,7 +4,7 @@ import { ChevronDown } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
 import { rp, fmtTime, inQueue, isServed, qrisAmount } from '@/lib/utils'
-import { printLines } from '@/lib/printer'
+import { printLines, printResultMessage } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import ReceiptPreview from '@/components/ReceiptPreview'
 import Modal from '@/components/Modal'
@@ -112,7 +112,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
 
   async function doPrint(o: Order) {
     try {
-      if (await printLines(receiptOf(o)) === 'ble') onToast('🖨️ Struk berhasil dikirim ke printer')
+      onToast(printResultMessage(await printLines(receiptOf(o))))
     } catch { onToast('Gagal print ke printer Bluetooth') }
   }
 

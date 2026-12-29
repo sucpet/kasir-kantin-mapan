@@ -5,11 +5,11 @@ import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
 import { rp, fmtTime, fmtDate, todayStr, shiftDate, dateKey } from '@/lib/utils'
 import Modal from '@/components/Modal'
-import { printLines, printViaBrowser } from '@/lib/printer'
+import { printLines, printResultMessage } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import ReceiptPreview from '@/components/ReceiptPreview'
 
-export default function RekapTab() {
+export default function RekapTab({ onToast }: { onToast: (msg: string) => void }) {
   const [date, setDate] = useState(todayStr())
   const [orders, setOrders] = useState<Order[]>([])
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null)
@@ -56,7 +56,7 @@ export default function RekapTab() {
 
   function doPrint(o: Order) {
     const lines = receiptOf(o)
-    printLines(lines).catch(() => printViaBrowser(lines))
+    printLines(lines).then(via => onToast(printResultMessage(via))).catch(() => onToast('Gagal print ke printer Bluetooth'))
   }
 
 

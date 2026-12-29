@@ -4,7 +4,7 @@ import { Minus, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, CartItem, Order } from '@/lib/types'
 import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine, sortCategories, pickCount, setPickCount, MAX_PICK } from '@/lib/utils'
-import { printLines } from '@/lib/printer'
+import { printLines, printResultMessage } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import Modal from '@/components/Modal'
 import ConfirmModal from '@/components/ConfirmModal'
@@ -146,7 +146,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
   // Tiket dapur: selalu tercetak satu kali per pesanan (lunas atau BELUM DIBAYAR)
   function printTicket(o: Order) {
     printLines(receiptOf(o))
-      .then(via => { if (via === 'ble') onToast(`🖨️ Pesanan #${o.queue_no} dicetak`) })
+      .then(via => onToast(printResultMessage(via, `Pesanan #${o.queue_no}`)))
       .catch(() => onToast('Gagal print ke printer Bluetooth'))
   }
 
