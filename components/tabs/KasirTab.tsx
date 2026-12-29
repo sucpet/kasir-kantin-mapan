@@ -4,10 +4,11 @@ import { Minus, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, CartItem, Order } from '@/lib/types'
 import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine } from '@/lib/utils'
-import { isConnected, printLines } from '@/lib/printer'
+import { printLines } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import Modal from '@/components/Modal'
 import ConfirmModal from '@/components/ConfirmModal'
+import PayModal from '@/components/PayModal'
 
 interface KasirTabProps {
   onToast: (msg: string) => void
@@ -26,6 +27,9 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
   const [confirmClear, setConfirmClear] = useState(false)
   const [diningType, setDiningType] = useState<'makan_ditempat' | 'dibungkus' | null>(null)
   const [diningError, setDiningError] = useState(false)
+  // Setelah simpan: tanya bayar sekarang / nanti, lalu cetak tiket untuk dapur
+  const [askPay, setAskPay] = useState<Order | null>(null)
+  const [payOrder, setPayOrder] = useState<Order | null>(null)
 
   useEffect(() => {
     fetchMenu()
@@ -135,15 +139,25 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
     doClearCart()
     setLoading(false)
     onOrderCreated()
-    onToast(`✓ Pesanan #${order.queue_no} disimpan`)
-    autoPrint(fullOrder)
+    setAskPay(fullOrder)
   }
 
-  function autoPrint(o: Order) {
-    if (localStorage.getItem('auto_print') !== 'true') return
-    const lines = receiptOf(o)
-    if (isConnected()) printLines(lines).catch(() => onToast('Gagal print ke printer Bluetooth'))
-    else setTimeout(() => printLines(lines), 150)
+  // Tiket dapur: selalu tercetak satu kali per pesanan (lunas atau BELUM DIBAYAR)
+  function printTicket(o: Order) {
+    printLines(receiptOf(o))
+      .then(via => { if (via === 'ble') onToast(`🖨️ Pesanan #${o.queue_no} dicetak`) })
+      .catch(() => onToast('Gagal print ke printer Bluetooth'))
+  }
+
+  function payLater(o: Order) {
+    setAskPay(null)
+    onToast(`✓ Pesanan #${o.queue_no} disimpan — belum dibayar`)
+    printTicket(o)
+  }
+
+  function payNow(o: Order) {
+    setAskPay(null)
+    setPayOrder(o)
   }
 
   const receiptOf = (o: Order) => receiptLines(o)
@@ -338,6 +352,32 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
             Batal
           </button>
         </Modal>
+      )}
+
+      {askPay && (
+        <Modal center size="sm" onClose={() => payLater(askPay)}>
+          <div className="text-center mb-4">
+            <div className="text-[length:calc(15px*var(--fs))] font-bold text-[var(--color-success-text)]">✓ Pesanan disimpan</div>
+            <div className="text-[length:calc(36px*var(--fs))] font-extrabold leading-tight">#{askPay.queue_no}</div>
+            <div className="text-[length:calc(16px*var(--fs))] text-[var(--color-muted)]">Total <b className="text-[var(--color-text)]">{rp(askPay.total)}</b></div>
+          </div>
+          <p className="text-center text-[length:calc(17px*var(--fs))] font-extrabold mb-3">Pembeli mau bayar sekarang?</p>
+          <button onClick={() => payNow(askPay)}
+            className="w-full py-4 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(17px*var(--fs))] font-extrabold mb-2.5 active:scale-[0.98]">
+            💰 Bayar Sekarang
+          </button>
+          <button onClick={() => payLater(askPay)}
+            className="w-full py-4 rounded-xl border-2 border-[var(--color-primary)] text-[var(--color-primary)] text-[length:calc(17px*var(--fs))] font-extrabold active:scale-[0.98]">
+            🕒 Bayar Nanti
+          </button>
+          <p className="text-center text-[length:calc(12px*var(--fs))] text-[var(--color-muted)] mt-3">Struk untuk dapur langsung tercetak setelah memilih.</p>
+        </Modal>
+      )}
+
+      {payOrder && (
+        <PayModal order={payOrder} onToast={onToast}
+          onPaid={o => { setPayOrder(null); onOrderCreated(); onToast(`✓ Pesanan #${o.queue_no} lunas`); printTicket(o) }}
+          onClose={() => { const o = payOrder; setPayOrder(null); onToast(`Pesanan #${o.queue_no} belum dibayar`); printTicket(o) }} />
       )}
 
       {confirmClear && (
