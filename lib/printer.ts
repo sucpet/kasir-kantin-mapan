@@ -106,16 +106,50 @@ async function attach(device: BluetoothDevice): Promise<string> {
   return name
 }
 
-// Coba lagi terus selama halaman terbuka: 1s, 2s, 5s, lalu tiap 10s
+// Satu percobaan sambung pada satu waktu
+let _attaching: Promise<string> | null = null
+let _lastError: string | null = null
+export const lastPrinterError = () => _lastError
+
+function tryAttach(device: BluetoothDevice): Promise<string> {
+  if (!_attaching) {
+    _attaching = attach(device)
+      .then(n => { _lastError = null; return n })
+      .catch(e => { _lastError = e instanceof Error ? e.message : String(e); throw e })
+      .finally(() => { _attaching = null })
+  }
+  return _attaching
+}
+
+// Coba lagi terus selama halaman terbuka: 1s, 2s, 3s, lalu tiap 5s
 function scheduleReconnect() {
   if (_retryTimer || !_device) return
-  const delay = [1000, 2000, 5000][_retryCount] ?? 10000
+  const delay = [1000, 2000, 3000][_retryCount] ?? 5000
   _retryCount++
   _retryTimer = setTimeout(async () => {
     _retryTimer = null
     if (_manualOff || !_device || isConnected()) return
-    try { await attach(_device) } catch { scheduleReconnect() }
+    try { await tryAttach(_device) } catch { scheduleReconnect() }
   }, delay)
+}
+
+// Sambung begitu printer terdengar memancarkan sinyal (lebih cepat dari menunggu timer)
+type WatchableDevice = BluetoothDevice & { watchAdvertisements?: () => Promise<void> }
+function watchDevice(device: WatchableDevice) {
+  if (!device.watchAdvertisements || _bound.has(device)) return
+  device.addEventListener('advertisementreceived', () => {
+    if (!_manualOff && _device === device && !isConnected()) tryAttach(device).catch(() => {})
+  })
+  device.watchAdvertisements().catch(() => {})
+}
+
+// Coba sekarang juga (dipakai saat halaman difokuskan, disentuh, atau tombol Print ditekan)
+export async function reconnectNow(timeoutMs = 4000): Promise<boolean> {
+  if (isConnected()) return true
+  if (_manualOff || typeof localStorage === 'undefined' || !savedPrinter()) return false
+  if (!_device) { await autoReconnect(); return isConnected() }
+  await Promise.race([tryAttach(_device).catch(() => {}), new Promise(r => setTimeout(r, timeoutMs))])
+  return isConnected()
 }
 
 // Browser bisa menyambung ulang setelah refresh tanpa jendela pilih perangkat?
@@ -128,23 +162,47 @@ export async function connectPrinter(): Promise<string> {
   if (!b) throw new Error('Browser ini tidak bisa Bluetooth. Buka di Google Chrome (Android, Mac, atau Windows).')
   const device = await b.requestDevice({ acceptAllDevices: true, optionalServices: BLE_CONFIGS.map(c => c.service) })
   _manualOff = false
-  return attach(device)
+  _findTries = 0
+  return tryAttach(device)
 }
 
 // Saat aplikasi dibuka: sambungkan lagi printer tersimpan tanpa jendela pilih perangkat.
-// Butuh navigator.bluetooth.getDevices() (Chrome menyediakannya bila izin perangkat diingat).
+// Butuh navigator.bluetooth.getDevices() (Chrome/Brave dengan flag "new permissions backend").
+let _findTries = 0
+let _wakeBound = false
 export async function autoReconnect(): Promise<'connected' | 'unsupported' | 'none' | 'retrying'> {
   if (typeof navigator === 'undefined' || isMockMode() || isConnected()) return 'none'
   const saved = savedPrinter()
-  if (!saved) return 'none'
+  if (!saved || _manualOff) return 'none'
   const b = bt()
-  if (!b?.getDevices) return 'unsupported'
+  if (!b?.getDevices) { _lastError = 'Browser belum mengizinkan sambung otomatis (getDevices tidak ada)'; return 'unsupported' }
+  bindWakeEvents()
   const devices = await b.getDevices().catch(() => [] as BluetoothDevice[])
   const device = devices.find(d => d.id === saved.id) ?? devices.find(d => saved.name && d.name === saved.name)
-  if (!device) return 'unsupported'
+  if (!device) {
+    // daftar perangkat kadang belum siap tepat saat halaman dimuat: cari lagi beberapa kali
+    _lastError = 'Printer tersimpan belum ditemukan browser'
+    if (_findTries++ < 10) setTimeout(() => { autoReconnect() }, 3000)
+    return 'retrying'
+  }
   _device = device
-  _manualOff = false
-  try { await attach(device); return 'connected' } catch { scheduleReconnect(); return 'retrying' }
+  watchDevice(device)
+  try { await tryAttach(device); return 'connected' } catch { scheduleReconnect(); return 'retrying' }
+}
+
+// Halaman kembali difokuskan / disentuh → coba sambung saat itu juga
+function bindWakeEvents() {
+  if (_wakeBound || typeof window === 'undefined') return
+  _wakeBound = true
+  let last = 0
+  const wake = () => {
+    if (Date.now() - last < 3000 || isConnected() || _manualOff || !savedPrinter()) return
+    last = Date.now()
+    reconnectNow().catch(() => {})
+  }
+  window.addEventListener('focus', wake)
+  window.addEventListener('pointerdown', wake)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake() })
 }
 
 export function disconnectPrinter() {
@@ -285,6 +343,8 @@ export async function printViaBrowser(lines: ReceiptLine[]) {
 
 // Printer Bluetooth bila tersambung, selain itu dialog cetak browser
 export async function printLines(lines: ReceiptLine[]): Promise<'ble' | 'browser'> {
+  // printer tersimpan tapi sedang putus: coba sambung dulu sebentar sebelum pakai dialog browser
+  if (!isConnected()) await reconnectNow().catch(() => false)
   if (isConnected()) {
     await printReceipt(lines)
     return 'ble'

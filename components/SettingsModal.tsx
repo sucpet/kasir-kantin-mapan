@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase'
 import Modal from '@/components/Modal'
-import { isConnected, getDeviceName, connectPrinter, disconnectPrinter, onPrinterChange, isMockMode, savedPrinterName, canAutoReconnect } from '@/lib/printer'
+import { isConnected, getDeviceName, connectPrinter, disconnectPrinter, onPrinterChange, isMockMode, savedPrinterName, canAutoReconnect, lastPrinterError } from '@/lib/printer'
 import { getLogoUrl, setLogoUrl } from '@/lib/receiptLogo'
 
 interface Props {
@@ -242,6 +242,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
                   ? 'Pastikan printer menyala dan dekat; aplikasi terus mencoba.'
                   : 'Browser ini belum bisa menyambung otomatis setelah halaman dimuat ulang. Tekan tombol di bawah, atau nyalakan fitur di chrome://flags (lihat petunjuk).'}
               </div>
+              {lastPrinterError() && <div className="text-[length:calc(10px*var(--fs))] text-[var(--color-muted)] mt-1 break-words">Info: {lastPrinterError()}</div>}
             </div>
             <div className="flex gap-2">
               <button onClick={handleConnectPrinter} disabled={printerConnecting}
