@@ -1,0 +1,87 @@
+// Struk: header & footer rata tengah, nama menu rata kiri, nominal rata kanan.
+// Satu sumber baris dipakai untuk teks ESC/POS (printer Bluetooth, 32 kolom) dan HTML (cetak browser).
+import type { Order } from './types'
+
+// sama dengan rp() di lib/utils; ditulis ulang agar file ini bisa dites langsung dengan node
+const rp = (n: number) => 'Rp ' + Number(n).toLocaleString('id-ID')
+
+export const WIDTH = 32
+
+export type ReceiptLine =
+  | { t: 'center'; s: string; bold?: boolean }
+  | { t: 'left'; s: string; indent?: boolean }
+  | { t: 'lr'; l: string; r: string; bold?: boolean }
+  | { t: 'rule' }
+
+const isPaid = (o: Pick<Order, 'status'>) => o.status === 'paid' || o.status === 'done'
+
+// header: baris info di bawah nama toko (antrian, waktu, jenis), semuanya rata tengah
+export function receiptLines(o: Order, header: string[]): ReceiptLine[] {
+  const out: ReceiptLine[] = [{ t: 'center', s: 'KANTIN MAPAN', bold: true }]
+  header.filter(Boolean).forEach(s => out.push({ t: 'center', s }))
+  out.push({ t: 'rule' })
+  for (const i of o.order_items ?? []) {
+    out.push({ t: 'left', s: i.name })
+    if (i.note) out.push({ t: 'left', s: `* ${i.note}`, indent: true })
+    out.push({ t: 'lr', l: `  ${i.qty} x ${rp(i.price)}`, r: rp(i.price * i.qty) })
+  }
+  out.push({ t: 'rule' })
+  out.push({ t: 'lr', l: 'TOTAL', r: rp(o.total), bold: true })
+  if (isPaid(o)) {
+    const paid = o.paid_amount ?? o.total
+    out.push({ t: 'lr', l: 'Bayar', r: rp(paid) })
+    out.push({ t: 'lr', l: 'Kembali', r: rp(Math.max(0, paid - o.total)) })
+    if (o.payment_method) out.push({ t: 'lr', l: 'Metode', r: o.payment_method })
+  } else {
+    out.push({ t: 'center', s: '** BELUM DIBAYAR **', bold: true })
+  }
+  out.push({ t: 'rule' })
+  out.push({ t: 'center', s: 'Terima kasih :)' })
+  return out
+}
+
+// Pecah teks panjang per kata agar muat di lebar kolom
+function wrap(s: string, w: number): string[] {
+  const lines: string[] = []
+  let cur = ''
+  for (const word of s.split(/\s+/).filter(Boolean)) {
+    if (word.length > w) {
+      if (cur) { lines.push(cur); cur = '' }
+      for (let i = 0; i < word.length; i += w) lines.push(word.slice(i, i + w))
+      continue
+    }
+    if (!cur) cur = word
+    else if (cur.length + 1 + word.length <= w) cur += ' ' + word
+    else { lines.push(cur); cur = word }
+  }
+  if (cur) lines.push(cur)
+  return lines.length ? lines : ['']
+}
+
+export function receiptText(lines: ReceiptLine[], w = WIDTH): string {
+  const out: string[] = []
+  for (const ln of lines) {
+    if (ln.t === 'rule') out.push('-'.repeat(w))
+    else if (ln.t === 'center') for (const s of wrap(ln.s, w)) out.push(' '.repeat(Math.floor((w - s.length) / 2)) + s)
+    else if (ln.t === 'left') {
+      const pad = ln.indent ? '  ' : ''
+      for (const s of wrap(ln.s, w - pad.length)) out.push(pad + s)
+    } else {
+      const gap = w - ln.l.length - ln.r.length
+      if (gap >= 1) out.push(ln.l + ' '.repeat(gap) + ln.r)
+      else { out.push(...wrap(ln.l, w)); out.push(ln.r.padStart(w)) }
+    }
+  }
+  return out.join('\n')
+}
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+export function receiptHtml(lines: ReceiptLine[]): string {
+  return lines.map(ln => {
+    if (ln.t === 'rule') return '<div class="r-rule"></div>'
+    if (ln.t === 'center') return `<div class="r-center${ln.bold ? ' r-bold' : ''}">${esc(ln.s)}</div>`
+    if (ln.t === 'left') return `<div class="r-left${ln.indent ? ' r-indent' : ''}">${esc(ln.s)}</div>`
+    return `<div class="r-lr${ln.bold ? ' r-bold' : ''}"><span>${esc(ln.l.trim())}</span><span>${esc(ln.r)}</span></div>`
+  }).join('')
+}

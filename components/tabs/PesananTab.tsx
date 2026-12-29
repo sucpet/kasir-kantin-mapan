@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
 import { rp, fmtTime, inQueue, isServed, qrisAmount } from '@/lib/utils'
 import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
+import { receiptLines, receiptText } from '@/lib/receipt'
 import Modal from '@/components/Modal'
 import PayModal from '@/components/PayModal'
 
@@ -120,25 +121,11 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
     setReceiptOrder(paid)
   }
 
-  function buildReceipt(o: Order): string {
-    const line = '--------------------------------'
-    const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : o.dining_type === 'makan_ditempat' ? 'Di Tempat' : '-'
-    let r = `KANTIN MAPAN\n${line}\nAntrian   : ${orderLabel(o)}\nWaktu     : ${fmtTime(o.created_at)}\nJenis     : ${jenis}\n${line}\n`
-    o.order_items?.forEach(i => {
-      r += `${i.name}\n`
-      if (i.note) r += `  * ${i.note}\n`
-      r += `  ${i.qty} x ${rp(i.price).padEnd(12)}${rp(i.price * i.qty)}\n`
-    })
-    r += `${line}\nTOTAL     : ${rp(o.total)}\n`
-    if (o.status === 'paid' || o.status === 'done') {
-      r += `BAYAR     : ${rp(o.paid_amount ?? o.total)}\nKEMBALI   : ${rp(Math.max(0, (o.paid_amount ?? o.total) - o.total))}\n`
-      if (o.payment_method) r += `METODE    : ${o.payment_method}\n`
-    } else {
-      r += `STATUS    : BELUM DIBAYAR\n`
-    }
-    r += `${line}\n      Terima kasih! 😊`
-    return r
+  function receiptOf(o: Order) {
+    const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : o.dining_type === 'makan_ditempat' ? 'Di Tempat' : ''
+    return receiptLines(o, [`Antrian ${orderLabel(o)}`, [fmtTime(o.created_at), jenis].filter(Boolean).join(' - ')])
   }
+  const buildReceipt = (o: Order) => receiptText(receiptOf(o))
 
   async function doPrint(o: Order) {
     const text = buildReceipt(o)
@@ -148,7 +135,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
         onToast('🖨️ Struk berhasil dikirim ke printer')
       } catch { onToast('Gagal print ke printer Bluetooth') }
     } else {
-      printViaBrowser(text)
+      printViaBrowser(receiptOf(o))
     }
   }
 

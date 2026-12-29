@@ -6,6 +6,7 @@ import { Order } from '@/lib/types'
 import { rp, fmtTime, fmtDate, todayStr, shiftDate, dateKey } from '@/lib/utils'
 import Modal from '@/components/Modal'
 import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
+import { receiptLines, receiptText } from '@/lib/receipt'
 
 export default function RekapTab() {
   const [date, setDate] = useState(todayStr())
@@ -49,27 +50,18 @@ export default function RekapTab() {
   }))
   const itemRows = Object.entries(itemMap).sort((a, b) => b[1].total - a[1].total)
 
-  function buildReceipt(o: Order): string {
-    const line = '--------------------------------'
-    const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : o.dining_type === 'makan_ditempat' ? 'Di Tempat' : '-'
-    let r = `KANTIN MAPAN\n${line}\nPelanggan : ${o.customer_name}\nWaktu     : ${fmtTime(o.created_at)}\nJenis     : ${jenis}\n${line}\n`
-    o.order_items?.forEach(i => { r += `${i.name}\n  ${i.qty} x ${rp(i.price).padEnd(12)}${rp(i.price * i.qty)}\n` })
-    r += `${line}\nTOTAL     : ${rp(o.total)}\n`
-    if (o.status === 'paid' || o.status === 'done') {
-      r += `BAYAR     : ${rp(o.paid_amount ?? o.total)}\nKEMBALI   : ${rp(Math.max(0, (o.paid_amount ?? o.total) - o.total))}\n`
-    } else {
-      r += `STATUS    : BELUM DIBAYAR\n`
-    }
-    r += `${line}\n      Terima kasih! 😊`
-    return r
+  function receiptOf(o: Order) {
+    const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : o.dining_type === 'makan_ditempat' ? 'Di Tempat' : ''
+    return receiptLines(o, [o.customer_name, [fmtTime(o.created_at), jenis].filter(Boolean).join(' - ')])
   }
+  const buildReceipt = (o: Order) => receiptText(receiptOf(o))
 
   function doPrint(o: Order) {
-    const text = buildReceipt(o)
+    const lines = receiptOf(o)
     if (isConnected()) {
-      printReceipt(text).catch(() => printViaBrowser(text))
+      printReceipt(receiptText(lines)).catch(() => printViaBrowser(lines))
     } else {
-      printViaBrowser(text)
+      printViaBrowser(lines)
     }
   }
 

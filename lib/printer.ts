@@ -1,3 +1,5 @@
+import { ReceiptLine, receiptHtml } from './receipt'
+
 // BLE Thermal Printer — Web Bluetooth API
 // Hanya bekerja di Chrome Android (HTTPS atau localhost)
 
@@ -140,7 +142,7 @@ export async function printReceipt(receiptText: string): Promise<void> {
 
 // Cetak lewat dialog browser (printer thermal yang terpasang di HP/PC, USB, atau Bluetooth biasa).
 // Struk ditaruh langsung di bawah <body>: CSS @media print hanya menampilkan #print-root.
-export function printViaBrowser(text: string) {
+export function printViaBrowser(lines: ReceiptLine[]) {
   if (typeof document === 'undefined') return
   let el = document.getElementById('print-root')
   if (!el) {
@@ -148,7 +150,7 @@ export function printViaBrowser(text: string) {
     el.id = 'print-root'
     document.body.appendChild(el)
   }
-  el.textContent = text
+  el.innerHTML = receiptHtml(lines)
   // beri waktu browser menggambar ulang sebelum dialog cetak (Safari/Android)
   setTimeout(() => window.print(), 50)
 }

@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { MenuItem, CartItem, Order } from '@/lib/types'
 import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine } from '@/lib/utils'
 import { isConnected, printReceipt, printViaBrowser } from '@/lib/printer'
+import { receiptLines, receiptText } from '@/lib/receipt'
 import Modal from '@/components/Modal'
 import ConfirmModal from '@/components/ConfirmModal'
 
@@ -140,26 +141,17 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
 
   function autoPrint(o: Order) {
     if (localStorage.getItem('auto_print') !== 'true') return
-    const text = buildReceipt(o)
+    const lines = receiptOf(o)
     if (isConnected()) {
-      printReceipt(text).catch(() => onToast('Gagal print ke printer Bluetooth'))
+      printReceipt(receiptText(lines)).catch(() => onToast('Gagal print ke printer Bluetooth'))
     } else {
-      setTimeout(() => printViaBrowser(text), 150)
+      setTimeout(() => printViaBrowser(lines), 150)
     }
   }
 
-  function buildReceipt(o: Order): string {
-    const line = '--------------------------------'
-    const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : 'Di Tempat'
-    const nama = o.customer_name && o.customer_name !== 'Tamu' ? ` · ${o.customer_name}` : ''
-    let r = `KANTIN MAPAN\n${line}\nAntrian   : #${o.queue_no}${nama}\nJenis     : ${jenis}\n${line}\n`
-    o.order_items?.forEach(i => {
-      r += `${i.name}\n`
-      if (i.note) r += `  * ${i.note}\n`
-      r += `  ${i.qty} x ${rp(i.price).padEnd(12)}${rp(i.price * i.qty)}\n`
-    })
-    r += `${line}\nTOTAL     : ${rp(o.total)}\nSTATUS    : BELUM DIBAYAR\n${line}\n      Terima kasih! 😊`
-    return r
+  function receiptOf(o: Order) {
+    const nama = o.customer_name && o.customer_name !== 'Tamu' ? ` - ${o.customer_name}` : ''
+    return receiptLines(o, [`Antrian #${o.queue_no}${nama}`, o.dining_type === 'dibungkus' ? 'Dibungkus' : 'Di Tempat'])
   }
 
   const allOptsSelected = optionItem

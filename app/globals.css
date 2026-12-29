@@ -124,7 +124,13 @@ textarea::placeholder {
     font-size: 9pt;
     line-height: 1.4;
     color: #000;
-    white-space: pre-wrap;
     word-break: break-word;
   }
+  #print-root .r-center { text-align: center; }
+  #print-root .r-left { text-align: left; }
+  #print-root .r-indent { padding-left: 1.2em; }
+  #print-root .r-lr { display: flex; justify-content: space-between; gap: 1em; }
+  #print-root .r-lr span:last-child { text-align: right; white-space: nowrap; }
+  #print-root .r-bold { font-weight: bold; }
+  #print-root .r-rule { border-top: 1px dashed #000; margin: 1mm 0; }
 }
