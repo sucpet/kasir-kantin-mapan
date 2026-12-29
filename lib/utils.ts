@@ -108,12 +108,13 @@ export function pickedComplete(groups: OptGroup[], picked: Picked): boolean {
   return groups.every(g => isOptional(g) || (picked[g.name]?.length ?? 0) > 0)
 }
 
-// Item keranjang dari pilihan: label "Ayam (Pedas, + Tahu x2)" dan harga + tambahan × jumlah.
+// Item keranjang dari pilihan: label "Ayam (Pedas, 2x Tahu)" — pola jumlah sama dengan baris menu ("2x") —
+// dan harga + tambahan × jumlah. Awalan "+ " pada nama pilihan dibuang bila ada jumlahnya.
 export function pickedLine(base: { name: string; price: number }, groups: OptGroup[], picked: Picked) {
   const chosen = groups.flatMap(g => g.choices
     .map(c => ({ g: g.name, c, n: pickCount(picked, g, c), p: g.prices?.[c] ?? 0 }))
     .filter(x => x.n > 0))
-  const label = chosen.map(x => x.n > 1 ? `${x.c} x${x.n}` : x.c).join(', ')
+  const label = chosen.map(x => x.n > 1 ? `${x.n}x ${x.c.replace(/^\+\s*/, '')}` : x.c).join(', ')
   return {
     name: label ? `${base.name} (${label})` : base.name,
     price: base.price + chosen.reduce((s, x) => s + x.p * x.n, 0),
