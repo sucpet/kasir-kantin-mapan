@@ -75,10 +75,22 @@ export default function App() {
   useEffect(() => {
     primeAlerts()
     fetchQueueCount()
-    const arrive = (o: Order) => {
+    // Pesanan yang sudah ada saat halaman dibuka tidak diumumkan ulang (ingatan alerted hilang saat refresh)
+    let live = true
+    // (hanya yang sudah "Sudah Bayar"; yang belum tetap harus diumumkan saat pelanggan menekannya)
+    const seeded = supabase.from('orders').select('id').eq('source', 'customer').eq('status', 'open').not('customer_paid_at', 'is', null)
+      .then(({ data }) => { data?.forEach(r => alerted.current.add(r.id)) })
+    const arrive = async (o: Order, isUpdate: boolean) => {
       if (o.source !== 'customer' || o.status !== 'open') return
       if ('customer_paid_at' in o && !o.customer_paid_at) return   // belum "Sudah Bayar"
-      if (alerted.current.has(o.id)) return
+      if (isUpdate) {
+        // UPDATE hanya dianggap "pesanan masuk" bila itu momen Sudah Bayar: belum ada tanda masalah
+        // pembayaran / disajikan, dan customer_paid_at baru saja terisi (bukan perubahan lain oleh kasir)
+        if (o.payment_issue_at || o.served_at) return
+        if (o.customer_paid_at && Date.now() - new Date(o.customer_paid_at).getTime() > 3 * 60_000) return
+      }
+      await seeded
+      if (!live || alerted.current.has(o.id)) return
       alerted.current.add(o.id)
       playOrderChime()
       setTimeout(async () => {
@@ -95,15 +107,15 @@ export default function App() {
       .channel('open-count')
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'orders' }, payload => {
         fetchQueueCount()
-        arrive(payload.new as Order)
+        arrive(payload.new as Order, false)
       })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders' }, payload => {
         fetchQueueCount()
-        arrive(payload.new as Order)
+        arrive(payload.new as Order, true)
       })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'orders' }, fetchQueueCount)
       .subscribe()
-    return () => { supabase.removeChannel(sub) }
+    return () => { live = false; supabase.removeChannel(sub) }
   }, [])
 
   async function fetchQueueCount() {
