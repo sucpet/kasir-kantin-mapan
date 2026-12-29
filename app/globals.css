@@ -123,6 +123,7 @@ textarea::placeholder {
 .receipt .r-bold { font-weight: 800; }
 .receipt .r-big { text-align: center; font-size: 2.2em; font-weight: 800; line-height: 1.15; margin-bottom: 0.35em; }
 .receipt .r-kv { display: grid; grid-template-columns: 7ch 1.5ch 1fr; }
+.receipt .r-tall { font-size: 1.3em; line-height: 1.25; margin-top: 0.2em; }
 .receipt .r-rule { border-top: 1px dashed #000; margin: 1mm 0; }
 .receipt-preview { max-width: 22rem; margin: 0 auto; padding: 0.9rem 1rem; border-radius: 0.5rem; font-size: calc(12px * var(--fs)); }
 

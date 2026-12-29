@@ -14,7 +14,6 @@ export default function SettingsModal({ onClose, onToast }: Props) {
   const [qrisPreview, setQrisPreview] = useState('')
   const [qrisFile, setQrisFile] = useState<File | null>(null)
   const [saving, setSaving] = useState(false)
-  const [autoPrint, setAutoPrint] = useState(false)
   const [printerName, setPrinterName] = useState<string | null>(null)
   const [printerConnecting, setPrinterConnecting] = useState(false)
   const [mockPrinter, setMockPrinter] = useState(false)
@@ -32,7 +31,6 @@ export default function SettingsModal({ onClose, onToast }: Props) {
       .maybeSingle()
       .then(({ data }) => { if (data?.value) setQrisPreview(data.value) })
     getLogoUrl().then(setLogo)
-    setAutoPrint(localStorage.getItem('auto_print') === 'true')
     const mock = isMockMode()
     setMockPrinter(mock)
     if (isConnected()) setPrinterName(getDeviceName())
@@ -71,12 +69,7 @@ export default function SettingsModal({ onClose, onToast }: Props) {
     onToast('Printer diputus & dilupakan')
   }
 
-  function toggleAutoPrint() {
-    const next = !autoPrint
-    setAutoPrint(next)
-    localStorage.setItem('auto_print', String(next))
-    onToast(next ? 'Auto Print diaktifkan 🖨️' : 'Auto Print dimatikan')
-  }
+
 
   function handlePick(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -273,24 +266,6 @@ export default function SettingsModal({ onClose, onToast }: Props) {
             className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 overflow-hidden p-0 border-0 ${mockPrinter ? 'bg-[var(--color-info)]' : 'bg-[var(--color-border)]'}`}
           >
             <span className={`absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${mockPrinter ? 'translate-x-5' : 'translate-x-0'}`} />
-          </button>
-        </div>
-      </div>
-
-      {/* Auto Print toggle */}
-      <div className="mb-4 p-3.5 bg-[var(--color-surface2)] border border-[var(--color-border)] rounded-xl">
-        <div className="flex items-center justify-between">
-          <div>
-            <div className="text-[length:calc(13px*var(--fs))] font-bold">🖨️ Auto Print Struk</div>
-            <div className="text-[length:calc(11px*var(--fs))] text-[var(--color-muted)] mt-0.5">
-              {printerName ? 'Print otomatis via Bluetooth saat konfirmasi' : 'Aktifkan hanya di perangkat yang terhubung printer'} · tersimpan otomatis
-            </div>
-          </div>
-          <button
-            onClick={toggleAutoPrint}
-            className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 overflow-hidden p-0 border-0 ${autoPrint ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-border)]'}`}
-          >
-            <span className={`absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${autoPrint ? 'translate-x-5' : 'translate-x-0'}`} />
           </button>
         </div>
       </div>

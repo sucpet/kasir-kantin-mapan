@@ -252,8 +252,11 @@ export function toEscPos(lines: ReceiptLine[], logo: number[] | null = null): Ui
       continue
     }
     const bold = 'bold' in ln && !!ln.bold
+    const tall = ln.t === 'left' && !!ln.tall   // GS ! 0x01: tinggi 2×, lebar tetap → tetap 32 kolom di 58 mm
     if (bold) bytes.push(...BOLD_ON)
+    if (tall) bytes.push(...SIZE(0x01))
     bytes.push(...ascii(receiptText([ln])), 0x0A)
+    if (tall) bytes.push(...SIZE(0))
     if (bold) bytes.push(...BOLD_OFF)
   }
   bytes.push(...FEED_END)

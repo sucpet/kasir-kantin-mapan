@@ -1,10 +1,10 @@
 'use client'
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { Order } from '@/lib/types'
 import { rp, fmtTime, inQueue, isServed, qrisAmount } from '@/lib/utils'
-import { isConnected, printLines } from '@/lib/printer'
+import { printLines } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import ReceiptPreview from '@/components/ReceiptPreview'
 import Modal from '@/components/Modal'
@@ -24,7 +24,8 @@ const orderLabel = (o: Order) =>
 export default function PesananTab({ onToast, refreshKey, onOrderSettled }: PesananTabProps) {
   const [orders, setOrders] = useState<Order[]>([])
   const [doneCollapsed, setDoneCollapsed] = useState(true)
-  const printOnOpen = useRef(false)
+  // Setelah lunas dari Antrian: tanya dulu, tidak cetak otomatis
+  const [askPrint, setAskPrint] = useState<Order | null>(null)
   const [payOrder, setPayOrder] = useState<Order | null>(null)
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null)
   const [servingId, setServingId] = useState<string | null>(null)
@@ -44,20 +45,6 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
 
   useEffect(() => { fetchOrders() }, [fetchOrders, refreshKey])
 
-  useEffect(() => {
-    if (receiptOrder && printOnOpen.current) {
-      printOnOpen.current = false
-      if (localStorage.getItem('auto_print') !== 'true') return
-      if (isConnected()) {
-        printLines(receiptOf(receiptOrder))
-          .then(() => onToast('🖨️ Struk berhasil dikirim ke printer'))
-          .catch(() => onToast('Gagal print ke printer Bluetooth'))
-      } else {
-        const t = setTimeout(() => doPrint(receiptOrder), 150)
-        return () => clearTimeout(t)
-      }
-    }
-  }, [receiptOrder])
 
   useEffect(() => {
     const sub = supabase
@@ -117,8 +104,7 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
     onToast(`${orderLabel(paid)} lunas ✓`)
     fetchOrders()
     onOrderSettled()
-    printOnOpen.current = true
-    setReceiptOrder(paid)
+    setAskPrint(paid)
   }
 
   const receiptOf = (o: Order) => receiptLines(o)
@@ -292,6 +278,24 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
           <button onClick={() => setCheckOrder(null)}
             className="w-full py-3 rounded-xl bg-[var(--color-surface2)] border border-[var(--color-border)] text-[length:calc(14px*var(--fs))] font-semibold text-[var(--color-muted)]">
             Tutup
+          </button>
+        </Modal>
+      )}
+
+      {askPrint && (
+        <Modal center size="sm" onClose={() => setAskPrint(null)}>
+          <div className="text-center mb-4">
+            <div className="text-[length:calc(36px*var(--fs))] font-extrabold leading-tight">#{askPrint.queue_no ?? '–'}</div>
+            <div className="text-[length:calc(16px*var(--fs))] font-bold text-[var(--color-success-text)]">✓ Lunas</div>
+          </div>
+          <p className="text-center text-[length:calc(17px*var(--fs))] font-extrabold mb-3">Cetak struk untuk pembeli?</p>
+          <button onClick={() => { const o = askPrint; setAskPrint(null); doPrint(o) }}
+            className="w-full py-4 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] text-[length:calc(17px*var(--fs))] font-extrabold mb-2.5 active:scale-[0.98]">
+            🖨️ Ya, Cetak Struk
+          </button>
+          <button onClick={() => setAskPrint(null)}
+            className="w-full py-4 rounded-xl bg-[var(--color-surface2)] border-[1.5px] border-[var(--color-border)] text-[length:calc(17px*var(--fs))] font-bold text-[var(--color-muted)] active:scale-[0.98]">
+            Tidak
           </button>
         </Modal>
       )}
