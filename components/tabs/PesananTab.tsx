@@ -121,10 +121,8 @@ export default function PesananTab({ onToast, refreshKey, onOrderSettled }: Pesa
     setReceiptOrder(paid)
   }
 
-  function receiptOf(o: Order) {
-    const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : o.dining_type === 'makan_ditempat' ? 'Di Tempat' : ''
-    return receiptLines(o, [`Antrian ${orderLabel(o)}`, [fmtTime(o.created_at), jenis].filter(Boolean).join(' - ')])
-  }
+  const receiptOf = (o: Order) => receiptLines(o)
+
 
   async function doPrint(o: Order) {
     try {

@@ -51,10 +51,8 @@ export default function RekapTab() {
   }))
   const itemRows = Object.entries(itemMap).sort((a, b) => b[1].total - a[1].total)
 
-  function receiptOf(o: Order) {
-    const jenis = o.dining_type === 'dibungkus' ? 'Dibungkus' : o.dining_type === 'makan_ditempat' ? 'Di Tempat' : ''
-    return receiptLines(o, [o.customer_name, [fmtTime(o.created_at), jenis].filter(Boolean).join(' - ')])
-  }
+  const receiptOf = (o: Order) => receiptLines(o)
+
 
   function doPrint(o: Order) {
     const lines = receiptOf(o)

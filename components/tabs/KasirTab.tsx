@@ -146,10 +146,8 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
     else setTimeout(() => printLines(lines), 150)
   }
 
-  function receiptOf(o: Order) {
-    const nama = o.customer_name && o.customer_name !== 'Tamu' ? ` - ${o.customer_name}` : ''
-    return receiptLines(o, [`Antrian #${o.queue_no}${nama}`, o.dining_type === 'dibungkus' ? 'Dibungkus' : 'Di Tempat'])
-  }
+  const receiptOf = (o: Order) => receiptLines(o)
+
 
   const allOptsSelected = optionItem
     ? pickedComplete(optionItem.options ?? [], pendingOpts)

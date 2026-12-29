@@ -110,6 +110,7 @@ const ESC_INIT = [0x1B, 0x40, 0x1B, 0x74, 0x00]   // reset + code page PC437
 const BOLD_ON = [0x1B, 0x45, 0x01]
 const BOLD_OFF = [0x1B, 0x45, 0x00]
 const ALIGN = (n: 0 | 1) => [0x1B, 0x61, n]        // 0 kiri, 1 tengah
+const SIZE = (n: number) => [0x1D, 0x21, n]       // 0x11 = lebar & tinggi 2×, 0x00 = normal
 // Maju 3 baris agar baris terakhir lewat gerigi sobek. Tanpa perintah potong (GS V):
 // printer tanpa pisau (mis. RPP02N) malah memajukan kertas jauh ke "posisi potong".
 const FEED_END = [0x1B, 0x64, 0x03]
@@ -124,6 +125,10 @@ export function toEscPos(lines: ReceiptLine[], logo: number[] | null = null): Ui
   const bytes: number[] = [...ESC_INIT, ...BOLD_OFF]
   if (logo) bytes.push(...ALIGN(1), ...logo, 0x0A, ...ALIGN(0))
   for (const ln of lines) {
+    if (ln.t === 'big') {
+      bytes.push(...ALIGN(1), ...SIZE(0x11), ...BOLD_ON, ...ascii(ln.s), 0x0A, ...SIZE(0), ...BOLD_OFF, ...ALIGN(0))
+      continue
+    }
     const bold = 'bold' in ln && !!ln.bold
     if (bold) bytes.push(...BOLD_ON)
     bytes.push(...ascii(receiptText([ln])), 0x0A)
