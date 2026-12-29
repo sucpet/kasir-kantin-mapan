@@ -92,7 +92,7 @@ export default function IngredientEditor({ ingredient, menus, recipe, params, re
   }
 
   return (
-    <Modal onClose={onClose}>
+    <Modal size="lg" onClose={onClose}>
       <h2 className="text-[length:calc(16px*var(--fs))] font-extrabold text-center mb-4">{ingredient ? '✏️ Edit Bahan Baku' : '➕ Tambah Bahan Baku'}</h2>
 
       <Field label="Nama *"><input value={form.name} onChange={set('name')} placeholder="cth: Kapal Api Silver 350gr" className={inputCls} /></Field>

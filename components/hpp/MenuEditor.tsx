@@ -99,7 +99,7 @@ export default function MenuEditor({ menu, menus, recipe, ingredients, ingById, 
   }
 
   return (
-    <Modal onClose={onClose}>
+    <Modal size="lg" onClose={onClose}>
       <h2 className="text-[length:calc(16px*var(--fs))] font-extrabold text-center mb-4">{menu ? '✏️ Edit Menu HPP' : '➕ Tambah Menu HPP'}</h2>
 
       <Field label="Nama menu *"><input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="cth: Kopi Aceh" className={inputCls} /></Field>

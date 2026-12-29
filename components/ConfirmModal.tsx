@@ -19,7 +19,7 @@ export default function ConfirmModal({
   onCancel,
 }: ConfirmModalProps) {
   return (
-    <Modal onClose={onCancel}>
+    <Modal size="sm" onClose={onCancel}>
       <div className="text-center mb-5">
         <div className={`inline-flex items-center justify-center w-12 h-12 rounded-full mb-3 text-2xl
           ${danger ? 'bg-[var(--color-danger-light)]' : 'bg-[var(--color-primary-light)]'}`}>
