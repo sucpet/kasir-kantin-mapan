@@ -18,10 +18,19 @@ export function marginTone(m: number | null): string {
   return 'text-[var(--color-danger-text)]'
 }
 
+// Label status untung yang mudah dibaca (ambang sama dengan marginTone)
+export function profitStatus(m: number | null, profit: number | null): { icon: string; label: string; tone: string } {
+  if (m === null || profit === null) return { icon: '⚪', label: 'Harga jual belum diisi', tone: 'text-[var(--color-muted)]' }
+  if (profit < 0) return { icon: '🔴', label: 'Rugi', tone: 'text-[var(--color-danger-text)]' }
+  if (m < 50) return { icon: '🔴', label: 'Untung kecil', tone: 'text-[var(--color-danger-text)]' }
+  if (m < 65) return { icon: '🟡', label: 'Untung tipis', tone: 'text-[var(--color-accent-text)]' }
+  return { icon: '🟢', label: 'Untung bagus', tone: 'text-[var(--color-success-text)]' }
+}
+
 export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button onClick={onClick}
-      className={`px-3.5 py-1.5 rounded-full text-[length:calc(12px*var(--fs))] font-bold whitespace-nowrap border-[1.5px] transition-all
+      className={`px-4 py-2 rounded-full text-[length:calc(14px*var(--fs))] font-bold whitespace-nowrap border-[1.5px] transition-all
         ${on ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
       {children}
     </button>
