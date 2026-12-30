@@ -4,7 +4,7 @@ import { LogOut, Minus, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, MenuOption, Order } from '@/lib/types'
 import ConfirmModal from '@/components/ConfirmModal'
-import { rp, orderSum, fmtTime, customerStage, CustomerStage, groupHint, Picked, togglePick, pickedComplete, pickedLine } from '@/lib/utils'
+import { rp, orderSum, fmtTime, customerStage, CustomerStage, groupHint, Picked, togglePick, pickedComplete, pickedLine, isSoldOut, stockRoom, fitCartToStock } from '@/lib/utils'
 
 type CartItem = {
   menuId: string
@@ -66,7 +66,7 @@ const STAGE: Record<CustomerStage, { icon: string; title: string; sub: string; b
 }
 
 // - [angka] + ; angka bisa diketik. Tombol - di angka 1 memanggil onChange(0) (hapus), kecuali min=1.
-function QtyInput({ value, onChange, min = 0 }: { value: number; onChange: (n: number) => void; min?: number }) {
+function QtyInput({ value, onChange, min = 0, max = Infinity }: { value: number; onChange: (n: number) => void; min?: number; max?: number }) {
   const [draft, setDraft] = useState<string | null>(null)
   const btn = 'w-8 h-8 flex-shrink-0 rounded-full border-[1.5px] border-[var(--color-border)] flex items-center justify-center transition-colors disabled:opacity-40'
   return (
@@ -81,11 +81,11 @@ function QtyInput({ value, onChange, min = 0 }: { value: number; onChange: (n: n
         onChange={e => {
           const d = e.target.value.replace(/\D/g, '').slice(0, 3)
           setDraft(d)
-          if (Number(d) >= 1) onChange(Number(d))
+          if (Number(d) >= 1) onChange(Math.min(max, Number(d)))
         }}
         onBlur={() => setDraft(null)}
         className="w-[calc(40px*var(--fs))] py-1 text-center rounded-lg border-[1.5px] border-[var(--color-border)] bg-transparent text-[length:calc(14px*var(--fs))] font-extrabold tabular-nums text-[var(--color-text)] outline-none focus:border-[var(--color-primary)]" />
-      <button type="button" aria-label="Tambah" onClick={() => onChange(value + 1)}
+      <button type="button" aria-label="Tambah" onClick={() => onChange(value + 1)} disabled={value >= max}
         className={`${btn} text-[var(--color-primary)] hover:bg-[var(--color-primary)] hover:text-[var(--color-on-primary)]`}>
         <Plus size={11} className="size-[calc(11px*var(--fs))]" strokeWidth={3} />
       </button>
@@ -179,17 +179,31 @@ export default function OrderPage() {
   const [orderHistory, setOrderHistory] = useState<Order[]>([])
   const [loadingHistory, setLoadingHistory] = useState(false)
   const [reorderMsg, setReorderMsg] = useState('')
+  const [stockMsg, setStockMsg] = useState('')
+  const stockMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const cartRef = useRef<CartItem[]>([])
 
   useEffect(() => {
     const p = new URLSearchParams(window.location.search)
     const t = p.get('table')
     if (t) setCustomerName(t)
     loadMenu()
+    // Menu bisa habis selagi halaman terbuka → perbarui berkala & saat kembali ke halaman
+    const iv = setInterval(() => loadMenu(), 30000)
+    const onFocus = () => { if (document.visibilityState === 'visible') loadMenu() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onFocus)
     supabase.from('settings').select('value').eq('key', 'qris_image_url').maybeSingle()
       .then(({ data }) => { if (data?.value) setQrisImageUrl(data.value) })
+    return () => {
+      clearInterval(iv)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onFocus)
+    }
   }, [])
 
   useEffect(() => {
+    cartRef.current = cart
     try { sessionStorage.setItem(CART_KEY, JSON.stringify(cart)) } catch {}
   }, [cart])
 
@@ -351,24 +365,45 @@ export default function OrderPage() {
     finishLogin(norm, data as LoginResult)
   }
 
-  async function loadMenu() {
+  function flashStock(msg: string) {
+    setStockMsg(msg)
+    if (stockMsgTimer.current) clearTimeout(stockMsgTimer.current)
+    stockMsgTimer.current = setTimeout(() => setStockMsg(''), 5000)
+  }
+
+  // Keranjang disesuaikan dengan stok terbaru. Kembalikan true bila ada yang berubah.
+  function fitCart(items: CartItem[], latest: MenuItem[]): boolean {
+    const fit = fitCartToStock(items, latest)
+    if (!fit.removed.length && !fit.reduced.length) return false
+    setCart(fit.cart)
+    flashStock([
+      fit.removed.length ? `Maaf, sudah habis: ${fit.removed.join(', ')}` : '',
+      fit.reduced.length ? `Stok tinggal sedikit, jumlah dikurangi: ${fit.reduced.join(', ')}` : '',
+    ].filter(Boolean).join('. '))
+    return true
+  }
+
+  async function loadMenu(): Promise<MenuItem[] | null> {
     const { data } = await supabase
       .from('menu_items')
       .select('*')
       .eq('available', true)
       .order('category')
       .order('name')
-    if (!data) return
+    if (!data) return null
     setMenu(data)
     setCategories([...new Set(data.map((i: MenuItem) => i.category))])
+    fitCart(cartRef.current, data)
+    return data
   }
 
   function isHabis(item: MenuItem): boolean {
-    return item.stock !== null && item.stock === 0
+    return isSoldOut(item)
   }
 
   function tapped(item: MenuItem) {
     if (isHabis(item)) return
+    if (stockRoom(item, cart) <= 0) { flashStock(`Stok ${item.name} tinggal ${item.stock}, semua sudah di keranjang`); return }
     const opts = item.options ?? []
     if (opts.length > 0) {
       openSheet(item)
@@ -378,6 +413,8 @@ export default function OrderPage() {
   }
 
   function doAddToCart(item: MenuItem, picked: Picked, qty = 1) {
+    qty = Math.min(qty, stockRoom(item, cartRef.current))
+    if (qty <= 0) return
     const line = pickedLine(item, item.options ?? [], picked)
     const cartKey = line.key ? `${item.id}::${line.key}` : item.id
     setCart(prev => {
@@ -408,6 +445,12 @@ export default function OrderPage() {
   function saveSheet() {
     const item = optionItem
     if (!item || !pickedComplete(item.options ?? [], pendingOpts)) return
+    const room = stockRoom(item, cart, editKey ?? undefined)
+    if (pendingQty > room) {
+      flashStock(room > 0 ? `Stok ${item.name} tinggal ${room}` : `Maaf, ${item.name} sudah habis`)
+      if (room > 0) setPendingQty(room)
+      return
+    }
     const line = pickedLine(item, item.options ?? [], pendingOpts)
     const note = pendingNote.trim()
     const cartKey = [item.id, line.key, note].filter(Boolean).join('::')
@@ -431,7 +474,13 @@ export default function OrderPage() {
       })
       return
     }
-    setCart(prev => prev.map(c => c.cartKey === cartKey ? { ...c, qty } : c))
+    setCart(prev => prev.map(c => c.cartKey === cartKey ? { ...c, qty: Math.min(qty, lineMax(c)) } : c))
+  }
+
+  // Jumlah maksimal satu baris keranjang menurut sisa stok (baris lain menu yang sama ikut dihitung)
+  function lineMax(line: CartItem): number {
+    const item = menu.find(m => m.id === line.menuId)
+    return item ? stockRoom(item, cart, line.cartKey) : Infinity
   }
 
   const total = orderSum(cart)
@@ -446,6 +495,14 @@ export default function OrderPage() {
     if (!customerName.trim()) { setNameError(true); return }
     setLoading(true)
     setSubmitError('')
+
+    // Cek stok terbaru dulu — menu bisa habis selagi pelanggan memilih
+    const latest = await loadMenu()
+    if (latest && fitCart(cart, latest)) {
+      setSubmitError('Ada menu yang habis / stoknya kurang. Keranjang sudah disesuaikan, cek lagi lalu kirim.')
+      setLoading(false)
+      return
+    }
 
     const { data, error } = await supabase.rpc('customer_create_order', {
       p_token:          token || null,
@@ -462,6 +519,12 @@ export default function OrderPage() {
       })),
     })
 
+    if (error?.message?.includes('stok habis')) {
+      await loadMenu()
+      setSubmitError('Ada menu yang baru saja habis. Keranjang sudah disesuaikan, cek lagi lalu kirim.')
+      setLoading(false)
+      return
+    }
     if (error || !data) { setSubmitError('Gagal mengirim pesanan. Coba lagi.'); setLoading(false); return }
 
     const { order_id, original_total, safe_redeem, net_total, suffix, new_points } = data as {
@@ -1044,7 +1107,7 @@ export default function OrderPage() {
                   </div>
                 ) : single ? (
                   <div className="flex justify-center">
-                    <QtyInput value={single.qty} onChange={n => setQty(single.cartKey, n)} />
+                    <QtyInput value={single.qty} onChange={n => setQty(single.cartKey, n)} max={lineMax(single)} />
                   </div>
                 ) : (
                   <button onClick={() => tapped(item)}
@@ -1178,8 +1241,11 @@ export default function OrderPage() {
               placeholder="cth: tidak pakai sambal"
               className="w-full mb-4 px-3 py-2 border-[1.5px] border-[var(--color-border)] rounded-xl text-[length:calc(13px*var(--fs))] outline-none bg-transparent text-[var(--color-text)] focus:border-[var(--color-primary)] placeholder:text-[var(--color-muted)]" />
             <div className="flex items-center justify-between mb-4">
-              <p className="text-[length:calc(11px*var(--fs))] font-extrabold uppercase tracking-wider text-[var(--color-muted)]">Jumlah</p>
-              <QtyInput value={pendingQty} onChange={setPendingQty} min={1} />
+              <p className="text-[length:calc(11px*var(--fs))] font-extrabold uppercase tracking-wider text-[var(--color-muted)]">
+                Jumlah
+                {optionItem.stock !== null && <span className="ml-2 normal-case tracking-normal text-[var(--color-accent-text)]">sisa {stockRoom(optionItem, cart, editKey ?? undefined)}</span>}
+              </p>
+              <QtyInput value={pendingQty} onChange={setPendingQty} min={1} max={Math.max(1, stockRoom(optionItem, cart, editKey ?? undefined))} />
             </div>
             <button onClick={saveSheet}
               disabled={!pickedComplete(optionItem.options ?? [], pendingOpts)}
@@ -1216,7 +1282,7 @@ export default function OrderPage() {
                   </div>
                   {i.note && <p className="text-[length:calc(11px*var(--fs))] italic text-[var(--color-muted)] mt-0.5">📝 {i.note}</p>}
                   <div className="flex items-center gap-2 mt-1.5">
-                    <QtyInput value={i.qty} onChange={n => setQty(i.cartKey, n)} />
+                    <QtyInput value={i.qty} onChange={n => setQty(i.cartKey, n)} max={lineMax(i)} />
                     <span className="flex-1" />
                     {menu.some(m => m.id === i.menuId) && (
                       <button onClick={() => editLine(i)}
@@ -1333,6 +1399,12 @@ export default function OrderPage() {
               Kembali ke Menu
             </button>
           </div>
+        </div>
+      )}
+
+      {stockMsg && (
+        <div role="status" className="fixed left-1/2 -translate-x-1/2 top-4 z-[70] w-[calc(100%-2rem)] max-w-md px-4 py-3 rounded-xl bg-[var(--color-danger)] text-white text-[length:calc(13px*var(--fs))] font-bold text-center shadow-lg">
+          {stockMsg}
         </div>
       )}
 

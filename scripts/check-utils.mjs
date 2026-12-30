@@ -77,3 +77,31 @@ console.log('utils OK')
   assert.equal(togglePick(t, groups[1], '+ Tahu')['Tambahan'].includes('+ Tahu'), false, 'ketuk pilihan terpilih = batal semua')
   console.log('options OK')
 }
+
+{
+  const { isSoldOut, stockRoom, fitCartToStock } = await import('../lib/utils.ts')
+  const menu = [
+    { id: 'a', name: 'Ayam', available: true, stock: 3 },
+    { id: 'b', name: 'Teh', available: true, stock: null },
+    { id: 'c', name: 'Kopi', available: false, stock: null },
+    { id: 'd', name: 'Tahu', available: true, stock: 0 },
+  ]
+  assert.deepEqual(menu.map(isSoldOut), [false, false, true, true])
+  const cart = [
+    { cartKey: 'a1', menuId: 'a', name: 'Ayam (Pedas)', qty: 2 },
+    { cartKey: 'a2', menuId: 'a', name: 'Ayam (Sedang)', qty: 2 },
+    { cartKey: 'b', menuId: 'b', name: 'Teh', qty: 9 },
+    { cartKey: 'c', menuId: 'c', name: 'Kopi', qty: 1 },
+    { cartKey: 'x', menuId: 'x', name: 'Dihapus', qty: 1 },
+  ]
+  assert.equal(stockRoom(menu[0], cart), 0, 'stok 3, di keranjang 4')
+  assert.equal(stockRoom(menu[0], cart, 'a2'), 1, 'kecuali baris yang sedang diubah')
+  assert.equal(stockRoom(menu[1], cart), Infinity)
+  assert.equal(stockRoom(menu[3], []), 0)
+  const f = fitCartToStock(cart, menu)
+  assert.deepEqual(f.cart.map(c => [c.cartKey, c.qty]), [['a1', 2], ['a2', 1], ['b', 9]])
+  assert.deepEqual(f.removed, ['Kopi', 'Dihapus'])
+  assert.deepEqual(f.reduced, ['Ayam (Sedang)'])
+  assert.equal(fitCartToStock(cart.slice(2, 3), menu).cart[0], cart[2], 'tidak berubah = objek sama')
+  console.log('stock OK')
+}

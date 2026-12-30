@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { supabase } from '@/lib/supabase'
 import { MenuItem, CartItem, Order } from '@/lib/types'
-import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine, sortCategories, pickCount, setPickCount, MAX_PICK } from '@/lib/utils'
+import { rp, orderSum, groupHint, Picked, togglePick, pickedComplete, pickedLine, sortCategories, pickCount, setPickCount, MAX_PICK, isSoldOut, stockRoom, fitCartToStock } from '@/lib/utils'
 import { printLines, printResultMessage } from '@/lib/printer'
 import { receiptLines } from '@/lib/receipt'
 import Modal from '@/components/Modal'
@@ -33,9 +33,21 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
 
   useEffect(() => {
     fetchMenu()
+    // Stok/Habis bisa berubah dari Kelola atau setelah pesanan dibayar → selalu ambil yang terbaru
+    const ch = supabase.channel('kasir-menu')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'menu_items' }, () => fetchMenu())
+      .subscribe()
+    const onFocus = () => { if (document.visibilityState === 'visible') fetchMenu() }
+    window.addEventListener('focus', onFocus)
+    document.addEventListener('visibilitychange', onFocus)
+    return () => {
+      supabase.removeChannel(ch)
+      window.removeEventListener('focus', onFocus)
+      document.removeEventListener('visibilitychange', onFocus)
+    }
   }, [])
 
-  async function fetchMenu() {
+  async function fetchMenu(): Promise<MenuItem[] | null> {
     const { data } = await supabase
       .from('menu_items')
       .select('*')
@@ -46,6 +58,13 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
       const cats = sortCategories([...new Set(data.map((i: MenuItem) => i.category))])
       setCategories(cats)
     }
+    return data
+  }
+
+  function roomFor(item: MenuItem, exceptKey?: string): boolean {
+    if (isSoldOut(item)) { onToast(`${item.name} sudah habis`); return false }
+    if (stockRoom(item, cart, exceptKey) <= 0) { onToast(`Stok ${item.name} tinggal ${item.stock}, semua sudah di keranjang`); return false }
+    return true
   }
 
   // Tab Semua: dikelompokkan per kategori (Menu Utama, Tambahan, Cemilan, Minuman, …)
@@ -54,7 +73,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
     .filter(sec => sec.items.length > 0)
 
   function addToCart(item: MenuItem) {
-    if (!item.available) return
+    if (!roomFor(item)) return
     const opts = item.options ?? []
     if (opts.length > 0) {
       setPendingOpts({})
@@ -65,6 +84,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
   }
 
   function doAddToCart(item: MenuItem, picked: Picked) {
+    if (!roomFor(item)) return
     const line = pickedLine(item, item.options ?? [], picked)
     const cartKey = line.key ? `${item.id}::${line.key}` : item.id
 
@@ -76,6 +96,11 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
   }
 
   function adjustQty(cartKey: string, delta: number) {
+    if (delta > 0) {
+      const line = cart.find(c => c.cartKey === cartKey)
+      const item = menuItems.find(m => m.id === line?.menuId)
+      if (item && !roomFor(item)) return
+    }
     setCart(prev => {
       const updated = prev.map(c => c.cartKey === cartKey ? { ...c, qty: c.qty + delta } : c)
       return updated.filter(c => c.qty > 0)
@@ -104,6 +129,20 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
     if (!cart.length) return
     if (!diningType) { setDiningError(true); return }
     setLoading(true)
+    // Cek stok terbaru sebelum simpan — bisa saja baru habis
+    const fresh = await fetchMenu()
+    if (fresh) {
+      const fit = fitCartToStock(cart, fresh)
+      if (fit.removed.length || fit.reduced.length) {
+        setCart(fit.cart)
+        setLoading(false)
+        onToast([
+          fit.removed.length ? `Habis, dihapus: ${fit.removed.join(', ')}` : '',
+          fit.reduced.length ? `Jumlah dikurangi (stok kurang): ${fit.reduced.join(', ')}` : '',
+        ].filter(Boolean).join('. ') + '. Cek lagi lalu simpan.')
+        return
+      }
+    }
     const name = customerName.trim()
 
     const { data: order, error } = await supabase
@@ -208,16 +247,16 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
               )}
               <div className="grid grid-cols-[repeat(auto-fill,minmax(calc(110px*var(--fs)),1fr))] gap-2">
                 {items.map(item => {
-                  const isHabis = item.stock !== null && item.stock === 0
-                  const isMenipis = item.stock !== null && item.stock > 0 && item.stock <= item.stock_threshold
+                  const isHabis = isSoldOut(item)
+                  const isMenipis = !isHabis && item.stock !== null && item.stock <= item.stock_threshold
                   return (
                     <button
                       key={item.id}
                       onClick={() => addToCart(item)}
-                      disabled={!item.available}
+                      disabled={isHabis}
                       className={`bg-white border-[1.5px] border-[var(--color-border)] rounded-[10px] p-3 text-left flex flex-col gap-1 relative
                         transition-all shadow-[0_1px_2px_rgba(20,35,25,0.08)]
-                        ${item.available
+                        ${!isHabis
                           ? 'cursor-pointer hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)] hover:-translate-y-px hover:shadow-md active:scale-95'
                           : 'opacity-40 cursor-not-allowed'
                         }

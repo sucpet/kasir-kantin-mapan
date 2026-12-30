@@ -139,3 +139,43 @@ export function sortCategories(cats: string[]): string[] {
   const rank = (c: string) => { const i = CATEGORY_ORDER.indexOf(c.trim().toLowerCase()); return i < 0 ? CATEGORY_ORDER.length : i }
   return [...cats].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b, 'id'))
 }
+
+// ── Stok ──────────────────────────────────────────────────────────
+type StockInfo = { id: string; name: string; available: boolean; stock: number | null }
+
+/** Tidak bisa dipesan: ditandai Habis, atau stok dihitung dan tinggal 0. */
+export function isSoldOut(m: Pick<StockInfo, 'available' | 'stock'>): boolean {
+  return !m.available || m.stock === 0
+}
+
+/** Berapa porsi lagi yang boleh masuk keranjang untuk menu ini (stok null = tak terbatas). */
+export function stockRoom(m: Pick<StockInfo, 'id' | 'available' | 'stock'>, cart: { menuId: string; qty: number }[], exceptKey?: string): number {
+  if (isSoldOut(m)) return 0
+  if (m.stock === null) return Infinity
+  const used = cart.reduce((s, c) => s + (c.menuId === m.id && (c as { cartKey?: string }).cartKey !== exceptKey ? c.qty : 0), 0)
+  return Math.max(0, m.stock - used)
+}
+
+/**
+ * Sesuaikan keranjang dengan stok terbaru: buang menu yang habis/hilang,
+ * kurangi jumlah yang melebihi sisa stok (dihitung gabungan semua baris menu yang sama).
+ */
+export function fitCartToStock<T extends { menuId: string; qty: number; name: string }>(cart: T[], menu: StockInfo[]): { cart: T[]; removed: string[]; reduced: string[] } {
+  const byId = new Map(menu.map(m => [m.id, m]))
+  const left = new Map<string, number>()
+  const removed: string[] = []
+  const reduced: string[] = []
+  const out: T[] = []
+  for (const c of cart) {
+    const m = byId.get(c.menuId)
+    if (!m || isSoldOut(m)) { removed.push(c.name); continue }
+    if (m.stock === null) { out.push(c); continue }
+    const room = left.get(m.id) ?? m.stock
+    if (room <= 0) { removed.push(c.name); continue }
+    const qty = Math.min(c.qty, room)
+    if (qty < c.qty) reduced.push(c.name)
+    left.set(m.id, room - qty)
+    out.push(qty === c.qty ? c : { ...c, qty })
+  }
+  return { cart: out, removed, reduced }
+}
