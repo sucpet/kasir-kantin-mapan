@@ -129,7 +129,7 @@ export default function StokTab({ onToast }: Props) {
               const low = item.stock !== null && item.stock > 0 && item.stock <= item.stock_threshold
               const seg = (on: boolean, active: string) =>
                 `flex-1 py-3 text-[length:calc(15px*var(--fs))] font-extrabold transition-colors disabled:opacity-50 ${on ? active : 'text-[var(--color-muted)]'}`
-              const step = 'w-12 h-12 rounded-xl bg-[var(--color-surface2)] border-[1.5px] border-[var(--color-border)] text-[length:calc(16px*var(--fs))] font-extrabold text-[var(--color-text)] disabled:opacity-40 active:scale-95'
+              const step = 'w-11 min-[360px]:w-12 h-12 flex-shrink-0 rounded-xl bg-[var(--color-surface2)] border-[1.5px] border-[var(--color-border)] text-[length:calc(16px*var(--fs))] font-extrabold text-[var(--color-text)] disabled:opacity-40 active:scale-95'
               return (
                 <div key={item.id} className="bg-white border-[1.5px] border-[var(--color-border)] rounded-xl mb-2.5 p-3">
                   <div className="flex items-center gap-3 mb-2.5">
@@ -148,13 +148,13 @@ export default function StokTab({ onToast }: Props) {
 
                   {item.available && (item.stock === null ? (
                     <button onClick={() => toggleTracking(item)} disabled={busy}
-                      className="text-[length:calc(13px*var(--fs))] font-semibold text-[var(--color-muted)] underline underline-offset-2">
+                      className="min-h-11 px-3 rounded-lg border border-[var(--color-border)] text-[length:calc(13px*var(--fs))] font-semibold text-[var(--color-muted)]">
                       + Hitung jumlah stok
                     </button>
                   ) : (
                     <div className="border-t border-[var(--color-border)] pt-2.5">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[length:calc(14px*var(--fs))] font-bold text-[var(--color-muted)] mr-auto">Sisa</span>
+                      <div className="flex flex-wrap items-center gap-1.5 min-[360px]:gap-2">
+                        <span className="text-[length:calc(14px*var(--fs))] font-bold text-[var(--color-muted)] mr-auto max-[359px]:basis-full">Sisa</span>
                         <button onClick={() => quickAdd(item, -5)} disabled={busy || item.stock <= 0} className={step}>−5</button>
                         <button onClick={() => quickAdd(item, -1)} disabled={busy || item.stock <= 0} className={step}>−1</button>
                         <input type="number" inputMode="numeric" value={stockInputVal(item)}
@@ -162,7 +162,7 @@ export default function StokTab({ onToast }: Props) {
                           onFocus={e => e.target.select()}
                           onBlur={() => commitStock(item)}
                           onKeyDown={e => e.key === 'Enter' && commitStock(item)}
-                          className="w-[calc(64px*var(--fs))] h-12 text-center text-[length:calc(18px*var(--fs))] font-extrabold border-[1.5px] border-[var(--color-border)] rounded-xl outline-none focus:border-[var(--color-primary)] tabular-nums bg-transparent" />
+                          className="w-14 min-[360px]:w-[calc(64px*var(--fs))] flex-1 min-[360px]:flex-none h-12 text-center text-[length:calc(18px*var(--fs))] font-extrabold border-[1.5px] border-[var(--color-border)] rounded-xl outline-none focus:border-[var(--color-primary)] tabular-nums bg-transparent" />
                         <button onClick={() => quickAdd(item, 1)} disabled={busy} className={step}>+1</button>
                         <button onClick={() => quickAdd(item, 5)} disabled={busy} className={step}>+5</button>
                       </div>
@@ -176,7 +176,7 @@ export default function StokTab({ onToast }: Props) {
                           className="w-14 h-9 text-center font-bold border border-[var(--color-border)] rounded-lg outline-none focus:border-[var(--color-primary)] tabular-nums bg-transparent" />
                         <span>atau kurang</span>
                         <button onClick={() => toggleTracking(item)} disabled={busy}
-                          className="ml-auto font-semibold underline underline-offset-2">Jangan hitung</button>
+                          className="ml-auto min-h-10 px-2 font-semibold underline underline-offset-2">Jangan hitung</button>
                       </div>
                     </div>
                   ))}

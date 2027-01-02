@@ -30,6 +30,8 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
   // Setelah simpan: tanya bayar sekarang / nanti, lalu cetak tiket untuk dapur
   const [askPay, setAskPay] = useState<Order | null>(null)
   const [payOrder, setPayOrder] = useState<Order | null>(null)
+  // HP (layar < 640px): keranjang dibuka satu layar penuh dari bar bawah
+  const [cartOpen, setCartOpen] = useState(false)
 
   useEffect(() => {
     fetchMenu()
@@ -114,6 +116,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
 
   function doClearCart() {
     setCart([])
+    setCartOpen(false)
     setCustomerName('')
     setDiningType(null)
     setConfirmClear(false)
@@ -265,7 +268,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
                       <span className={`text-[length:calc(12px*var(--fs))] font-bold leading-tight ${isHabis ? 'pr-[calc(30px*var(--fs))]' : isMenipis ? 'pr-[calc(14px*var(--fs))]' : ''}`}>{item.name}</span>
                       <span className="text-[length:calc(12px*var(--fs))] font-extrabold text-[var(--color-primary)] tabular-nums whitespace-nowrap">{rp(item.price)}</span>
                       {(item.options ?? []).length > 0 && (
-                        <span className="text-[length:calc(9px*var(--fs))] text-[var(--color-primary)] font-semibold opacity-70">▾ ada pilihan</span>
+                        <span className="text-[length:calc(10px*var(--fs))] text-[var(--color-primary)] font-semibold opacity-80">▾ ada pilihan</span>
                       )}
                       {isHabis && (
                         <span className="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded text-[length:calc(9px*var(--fs))] font-bold bg-[var(--color-danger)] text-white">Habis</span>
@@ -280,13 +283,26 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
             </section>
           ))}
         </div>
+
+        {/* HP: bar keranjang di bawah */}
+        <div className="sm:hidden flex-shrink-0 p-2.5 border-t border-[var(--color-border)] bg-[var(--color-surface)]">
+          <button onClick={() => setCartOpen(true)}
+            className="w-full min-h-14 flex items-center justify-between gap-3 px-4 rounded-xl bg-[var(--color-primary)] text-[var(--color-on-primary)] font-extrabold active:scale-[0.98]">
+            <span className="text-[length:calc(14px*var(--fs))]">🛒 {cart.length ? `${cart.reduce((n, c) => n + c.qty, 0)} item` : 'Belum ada'}</span>
+            <span className="text-[length:calc(15px*var(--fs))] tabular-nums">{cart.length ? `${rp(total)} ›` : 'Lihat Pesanan ›'}</span>
+          </button>
+        </div>
       </div>
 
-      {/* Order panel */}
-      <div className="w-full sm:w-[calc(290px*var(--fs))] flex-shrink-0 bg-white flex flex-col max-h-[42vh] sm:max-h-none">
-        <div className="px-3.5 py-2.5 border-b border-[var(--color-border)] flex-shrink-0 flex items-center justify-between">
-          <span className="text-[length:calc(11px*var(--fs))] font-extrabold uppercase tracking-wider text-[var(--color-muted)]">Pesanan</span>
-          <button onClick={clearCart} className="text-[length:calc(11px*var(--fs))] font-semibold text-[var(--color-muted)] bg-[var(--color-surface2)] border border-[var(--color-border)] px-2 py-1 rounded-md hover:text-[var(--color-text)] transition-colors">
+      {/* Order panel — HP: layar penuh saat dibuka; tablet/laptop: kolom kanan */}
+      <div className={`${cartOpen ? 'fixed inset-0 z-40 flex' : 'hidden'} sm:static sm:z-auto sm:flex w-full sm:w-[calc(290px*var(--fs))] flex-shrink-0 bg-white flex-col`}>
+        <div className="px-3.5 py-2.5 border-b border-[var(--color-border)] flex-shrink-0 flex items-center justify-between gap-2">
+          <button onClick={() => setCartOpen(false)}
+            className="sm:hidden whitespace-nowrap min-h-10 px-3 rounded-lg bg-[var(--color-surface2)] border border-[var(--color-border)] text-[length:calc(13px*var(--fs))] font-bold">
+            ← Menu
+          </button>
+          <span className="hidden sm:inline text-[length:calc(11px*var(--fs))] font-extrabold uppercase tracking-wider text-[var(--color-muted)] mr-auto">Pesanan</span>
+          <button onClick={clearCart} className="ml-auto whitespace-nowrap min-h-10 text-[length:calc(12px*var(--fs))] font-semibold text-[var(--color-muted)] bg-[var(--color-surface2)] border border-[var(--color-border)] px-3 py-1.5 rounded-lg hover:text-[var(--color-text)] transition-colors">
             Bersihkan Pesanan
           </button>
         </div>
@@ -308,11 +324,11 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
                     </div>
                   </div>
                   <div className="flex items-center gap-1.5 flex-shrink-0">
-                    <button onClick={() => adjustQty(item.cartKey, -1)} className="w-[calc(22px*var(--fs))] h-[calc(22px*var(--fs))] rounded-full border-[1.5px] border-[var(--color-danger-light)] text-[var(--color-danger-text)] flex items-center justify-center hover:bg-[var(--color-danger-light)] transition-colors">
+                    <button onClick={() => adjustQty(item.cartKey, -1)} aria-label="Kurangi" className="w-[calc(30px*var(--fs))] h-[calc(30px*var(--fs))] rounded-full border-[1.5px] border-[var(--color-danger-light)] text-[var(--color-danger-text)] flex items-center justify-center hover:bg-[var(--color-danger-light)] transition-colors">
                       <Minus size={10} className="size-[calc(10px*var(--fs))]" strokeWidth={3} />
                     </button>
                     <span className="text-[length:calc(13px*var(--fs))] font-extrabold min-w-[calc(18px*var(--fs))] text-center tabular-nums">{item.qty}</span>
-                    <button onClick={() => adjustQty(item.cartKey, 1)} className="w-[calc(22px*var(--fs))] h-[calc(22px*var(--fs))] rounded-full border-[1.5px] border-[var(--color-success-light)] text-[var(--color-success-text)] flex items-center justify-center hover:bg-[var(--color-success-light)] transition-colors">
+                    <button onClick={() => adjustQty(item.cartKey, 1)} aria-label="Tambah" className="w-[calc(30px*var(--fs))] h-[calc(30px*var(--fs))] rounded-full border-[1.5px] border-[var(--color-success-light)] text-[var(--color-success-text)] flex items-center justify-center hover:bg-[var(--color-success-light)] transition-colors">
                       <Plus size={10} className="size-[calc(10px*var(--fs))]" strokeWidth={3} />
                     </button>
                   </div>
@@ -321,7 +337,7 @@ export default function KasirTab({ onToast, onOrderCreated }: KasirTabProps) {
                   value={item.note}
                   onChange={e => updateNote(item.cartKey, e.target.value)}
                   placeholder="Catatan... (cth: tidak pedas)"
-                  className="w-full mt-1.5 px-2 py-1 text-[length:calc(11px*var(--fs))] border border-[var(--color-border)] rounded-md outline-none focus:border-[var(--color-primary)] placeholder:text-[var(--color-muted)] bg-transparent"
+                  className="w-full mt-1.5 px-2.5 py-2 text-[length:calc(12px*var(--fs))] border border-[var(--color-border)] rounded-md outline-none focus:border-[var(--color-primary)] placeholder:text-[var(--color-muted)] bg-transparent"
                 />
               </div>
             ))

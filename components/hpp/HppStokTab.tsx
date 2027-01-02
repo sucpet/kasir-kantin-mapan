@@ -90,14 +90,14 @@ export default function HppStokTab({ ingredients, patchIngredient }: HppData) {
                   {level(p)}
                   <button onClick={() => setStock(p, p.stock === null ? 0 : null)}
                     title={p.stock === null ? 'Pantau stok' : 'Berhenti pantau'}
-                    className={`relative w-10 h-[22px] rounded-full transition-colors flex-shrink-0 border-0 ${p.stock !== null ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-border)]'}`}>
-                    <span className={`absolute left-0.5 top-[2px] w-[18px] h-[18px] bg-white rounded-full shadow-sm transition-transform ${p.stock !== null ? 'translate-x-[18px]' : ''}`} />
+                    className={`relative w-14 h-8 rounded-full transition-colors flex-shrink-0 border-0 ${p.stock !== null ? 'bg-[var(--color-primary)]' : 'bg-[var(--color-border)]'}`}>
+                    <span className={`absolute left-1 top-1 w-6 h-6 bg-white rounded-full shadow-sm transition-transform ${p.stock !== null ? 'translate-x-6' : ''}`} />
                   </button>
                 </div>
                 <div className="flex items-center gap-1.5 mt-2 flex-wrap">
                   {(['fast', null, 'slow'] as Ingredient['moving'][]).map(m => (
                     <button key={String(m)} onClick={() => patchIngredient(p.id, { moving: m })}
-                      className={`px-2 py-0.5 rounded-full text-[length:calc(10px*var(--fs))] font-bold border ${p.moving === m ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
+                      className={`min-h-9 px-3 py-1 rounded-full text-[length:calc(11px*var(--fs))] font-bold border ${p.moving === m ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
                       {m === 'fast' ? '⚡ Fast' : m === 'slow' ? '🐢 Slow' : 'Biasa'}
                     </button>
                   ))}

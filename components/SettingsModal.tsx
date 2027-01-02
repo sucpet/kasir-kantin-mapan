@@ -299,9 +299,9 @@ export default function SettingsModal({ onClose, onToast }: Props) {
           </div>
           <button
             onClick={toggleMockPrinter}
-            className={`relative w-11 h-6 rounded-full transition-colors flex-shrink-0 overflow-hidden p-0 border-0 ${mockPrinter ? 'bg-[var(--color-info)]' : 'bg-[var(--color-border)]'}`}
+            className={`relative w-14 h-8 rounded-full transition-colors flex-shrink-0 overflow-hidden p-0 border-0 ${mockPrinter ? 'bg-[var(--color-info)]' : 'bg-[var(--color-border)]'}`}
           >
-            <span className={`absolute left-0.5 top-0.5 w-5 h-5 bg-white rounded-full shadow-sm transition-transform ${mockPrinter ? 'translate-x-5' : 'translate-x-0'}`} />
+            <span className={`absolute left-1 top-1 w-6 h-6 bg-white rounded-full shadow-sm transition-transform ${mockPrinter ? 'translate-x-6' : 'translate-x-0'}`} />
           </button>
         </div>
       </div>

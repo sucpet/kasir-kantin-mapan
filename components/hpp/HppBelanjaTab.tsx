@@ -73,7 +73,7 @@ export default function HppBelanjaTab({ ingredients, ingById, params, patchIngre
           <span className="text-[length:calc(13px*var(--fs))] font-extrabold mr-1">🎟️ Voucher</span>
           {([['nominal', 'Nominal tetap'], ['persen', 'Persen + plafon'], ['none', 'Tanpa voucher']] as [Kind, string][]).map(([k, label]) => (
             <button key={k} onClick={() => update({ kind: k })}
-              className={`px-3 py-1 rounded-full text-[length:calc(11px*var(--fs))] font-bold border-[1.5px] ${s.kind === k ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
+              className={`min-h-10 px-3.5 py-1.5 rounded-full text-[length:calc(12px*var(--fs))] font-bold border-[1.5px] ${s.kind === k ? 'bg-[var(--color-primary)] border-[var(--color-primary)] text-[var(--color-on-primary)]' : 'border-[var(--color-border)] text-[var(--color-muted)]'}`}>
               {label}
             </button>
           ))}

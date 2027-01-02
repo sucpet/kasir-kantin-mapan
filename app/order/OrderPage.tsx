@@ -664,7 +664,7 @@ export default function OrderPage() {
               <span className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)]">Belum punya akun? </span>
               <button
                 onClick={() => { setRegisterPhone(normalizePhone(loginPhone)); setRegisterName(''); setRegisterError(''); setPin(''); setPinConfirm(''); setAuthStep('register') }}
-                className="text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-primary)] hover:underline"
+                className="min-h-10 px-1 text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-primary)] underline underline-offset-2"
               >
                 Daftar sekarang
               </button>
@@ -733,7 +733,7 @@ export default function OrderPage() {
               {!creating && <p className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)] mb-1">Lupa PIN? Minta kasir untuk reset.</p>}
               <button
                 onClick={() => { setPinError(''); setAuthStep('login') }}
-                className="text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-primary)] hover:underline"
+                className="min-h-10 px-1 text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-primary)] underline underline-offset-2"
               >
                 Ganti nomor
               </button>
@@ -806,7 +806,7 @@ export default function OrderPage() {
               <span className="text-[length:calc(12px*var(--fs))] text-[var(--color-muted)]">Sudah punya akun? </span>
               <button
                 onClick={() => { setLoginError(''); setAuthStep('login') }}
-                className="text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-primary)] hover:underline"
+                className="min-h-10 px-1 text-[length:calc(13px*var(--fs))] font-bold text-[var(--color-primary)] underline underline-offset-2"
               >
                 Masuk
               </button>
@@ -1097,7 +1097,7 @@ export default function OrderPage() {
                   <div className="text-[length:calc(13px*var(--fs))] font-bold leading-tight text-[var(--color-text)]">{item.name}</div>
                   <div className="text-[length:calc(14px*var(--fs))] font-extrabold text-[var(--color-primary)] tabular-nums mt-0.5">{rp(item.price)}</div>
                   {(item.options ?? []).length > 0 && (
-                    <div className="text-[length:calc(9px*var(--fs))] text-[var(--color-primary)] font-semibold mt-0.5 opacity-70">ada pilihan ▾</div>
+                    <div className="text-[length:calc(10px*var(--fs))] text-[var(--color-primary)] font-semibold mt-0.5 opacity-80">ada pilihan ▾</div>
                   )}
                 </div>
                 <div className="mt-2">
@@ -1133,7 +1133,7 @@ export default function OrderPage() {
                 <div className="text-[length:calc(13px*var(--fs))] font-extrabold text-[var(--color-text)]">Riwayat Pesanan</div>
                 {lastSync && <div className="text-[length:calc(10px*var(--fs))] text-[var(--color-muted)]">Diperbarui {fmtClock(lastSync)}</div>}
               </div>
-              <button onClick={() => fetchHistory()} className="text-[length:calc(11px*var(--fs))] font-semibold text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors">
+              <button onClick={() => fetchHistory()} className="min-h-10 px-3 rounded-lg border border-[var(--color-border)] text-[length:calc(12px*var(--fs))] font-semibold text-[var(--color-muted)] hover:text-[var(--color-text)] transition-colors">
                 🔄 Refresh
               </button>
             </div>
@@ -1268,7 +1268,7 @@ export default function OrderPage() {
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-[length:calc(16px*var(--fs))] font-extrabold text-[var(--color-text)]">🛒 Pesanan Kamu</h2>
               <button onClick={() => setAsk({ title: 'Kosongkan keranjang?', message: 'Semua item di keranjang akan dihapus.', label: 'Ya, Kosongkan', run: () => { setCart([]); setShowCart(false) } })}
-                className="text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-danger-text)]">
+                className="min-h-10 px-3 rounded-lg border border-[var(--color-danger)] text-[length:calc(12px*var(--fs))] font-bold text-[var(--color-danger-text)]">
                 Kosongkan
               </button>
             </div>
