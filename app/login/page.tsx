@@ -28,7 +28,8 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[var(--color-bg)] px-4">
+    <div className="h-full overflow-y-auto bg-[var(--color-bg)]">
+    <div className="min-h-full flex items-center justify-center px-4 py-8">
       <div className="w-full max-w-sm">
         {/* Logo/Brand */}
         <div className="text-center mb-8">
@@ -86,6 +87,7 @@ export default function LoginPage() {
           </form>
         </div>
       </div>
+    </div>
     </div>
   )
 }

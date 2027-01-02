@@ -173,6 +173,11 @@ export default function OrderPage() {
   const [progress, setProgress] = useState<Progress>(NEW_PROGRESS)
   const [lastSync, setLastSync] = useState<Date | null>(null)
   const stage = customerStage(progress)
+  // Status berubah (mis. pembayaran belum diterima / pesanan siap) → naik ke atas agar kotak status terlihat
+  const statusScrollRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    statusScrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [stage])
   const [diningType, setDiningType] = useState<'makan_ditempat' | 'dibungkus' | null>(null)
   const [diningError, setDiningError] = useState(false)
   const [activeTab, setActiveTab] = useState<'menu' | 'riwayat'>('menu')
@@ -627,7 +632,7 @@ export default function OrderPage() {
 
   if (authStep === 'login') {
     return (
-      <main className="flex flex-col min-h-screen bg-[var(--color-bg)]">
+      <main className="flex flex-col h-full overflow-y-auto bg-[var(--color-bg)]">
         {authHeader}
         <div className="flex-1 flex items-center justify-center px-4 py-8">
           <div className="w-full max-w-sm">
@@ -698,7 +703,7 @@ export default function OrderPage() {
   if (authStep === 'pin') {
     const creating = pinMode === 'create'
     return (
-      <main className="flex flex-col min-h-screen bg-[var(--color-bg)]">
+      <main className="flex flex-col h-full overflow-y-auto bg-[var(--color-bg)]">
         {authHeader}
         <div className="flex-1 flex items-center justify-center px-4 py-8">
           <div className="w-full max-w-sm">
@@ -746,7 +751,7 @@ export default function OrderPage() {
 
   if (authStep === 'register') {
     return (
-      <main className="flex flex-col min-h-screen bg-[var(--color-bg)]">
+      <main className="flex flex-col h-full overflow-y-auto bg-[var(--color-bg)]">
         {authHeader}
         <div className="flex-1 flex items-center justify-center px-4 py-8">
           <div className="w-full max-w-sm">
@@ -824,7 +829,7 @@ export default function OrderPage() {
           <div className="text-[length:calc(10px*var(--fs))] font-medium tracking-[0.08em] uppercase opacity-60">Pesan Mandiri</div>
           <div className="text-[length:calc(18px*var(--fs))] font-extrabold">Kantin Mapan</div>
         </header>
-        <div className="flex-1 overflow-y-auto">
+        <div ref={statusScrollRef} className="flex-1 overflow-y-auto">
           <div className="max-w-sm mx-auto p-5 pb-10">
             <div className="text-center mb-4">
               <div className="text-5xl mb-2">{stage === 'unpaid' ? '💳' : '✅'}</div>

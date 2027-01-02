@@ -38,7 +38,13 @@ export async function guardWrites(page: Page, mocks: Record<string, Mock> = {}, 
   return blocked
 }
 
+/** Balasan mock dengan status HTTP tertentu (mis. error dari database). */
+export class Reply {
+  constructor(public status: number, public json: unknown) {}
+}
+
 function fulfillJson(route: Route, data: unknown) {
+  if (data instanceof Reply) return route.fulfill({ status: data.status, json: data.json })
   return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(data ?? null) })
 }
 
@@ -102,12 +108,18 @@ export async function auditLayout(page: Page, where: string, opts: { touch: bool
     }
 
     // bisa digulir sampai elemen ini? (ada kontainer/halaman yang masih bisa di-scroll ke bawah)
+    // html/body dengan overflow hidden = halaman tidak bisa digulir jari (Playwright tetap bisa, jadi dicek manual)
+    const pageLocked = [document.documentElement, document.body].some(e => getComputedStyle(e).overflowY === 'hidden')
     const canScrollTo = (el: Element) => {
-      for (let p = el.parentElement; p; p = p.parentElement) {
-        const cs = getComputedStyle(p)
-        if ((/auto|scroll/.test(cs.overflowY) || p === document.documentElement) && p.scrollHeight > p.clientHeight + 1) return true
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight + 1) return true
       }
-      return document.documentElement.scrollHeight > vh + 1
+      return !pageLocked && document.documentElement.scrollHeight > vh + 1
+    }
+    if (pageLocked) {
+      for (const el of [document.documentElement, document.body]) {
+        if (el.scrollHeight > vh + 1 || el.scrollTop > 0) { out.push(`halaman lebih tinggi dari layar (${el.scrollHeight}px > ${vh}px) tapi tidak bisa digulir`); break }
+      }
     }
     const seen = new Set<string>()
     const add = (s: string) => { if (!seen.has(s)) { seen.add(s); out.push(s) } }
